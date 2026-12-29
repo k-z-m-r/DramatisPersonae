@@ -11,6 +11,6 @@ It is a desktop app, built with Tkinter, that keeps everything in a local SQLite
 
 ## Running the app
 
-Run `make project-run`.
+Run `make project-run`. While working on the code, run `make project-run-dev` instead, which restarts the app whenever a Python file is saved.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) to work on the project.
