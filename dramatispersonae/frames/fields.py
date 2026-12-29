@@ -84,10 +84,24 @@ class Form(ttk.Frame):
 
         return values if valid else None
 
+    def fill(self, values: Mapping[str, str]) -> None:
+        """Replace what is in the inputs.
+
+        Args:
+            values: The text of each field, by its key.
+        """
+        self.clear()
+
+        for key, entry in self._inputs.items():
+            entry.insert("end", values[key])
+
     def clear(self) -> None:
-        """Empty the inputs."""
+        """Empty the inputs and errors."""
         for entry in self._inputs.values():
             entry.delete("1.0" if isinstance(entry, tk.Text) else 0, "end")
+
+        for error in self._errors.values():
+            error.configure(text="")
 
 
 class Info(ttk.Frame):

@@ -40,3 +40,13 @@ def create_series(values: dict[str, str]) -> int:
     _series[series_id] = dict(values)
 
     return series_id
+
+
+def update_series(series_id: int, values: dict[str, str]) -> None:
+    """Replace a series' values.
+
+    Args:
+        series_id: The series' id.
+        values: The series' new name and description.
+    """
+    _series[series_id] = dict(values)
