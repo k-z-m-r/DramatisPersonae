@@ -1,0 +1,43 @@
+[project]
+name = "dramatis-personae"
+version = "0.1.0"
+description = "Track the characters, families and factions in your favorite book series, and explore how they connect in an interactive generational tree."
+authors = [
+    { name = "Jeremy Kazimer" },
+]
+keywords = ["books", "characters", "family-tree", "tkinter"]
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "prek~=0.6.1",
+    "ruff~=0.17.2",
+    "ty~=1.5.0",
+    "typos~=1.53.0",
+    "zizmor~=1.33.1",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG001", # unused arguments in functions
+    "T201",   # print statements are not allowed
+]
+
+[tool.typos.files]
+# Generated or third-party files, not ours to spell check.
+extend-exclude = ["LICENSE", "uv.lock"]
+
+[tool.uv]
+# The uv that runs the project, locally and in CI.
+required-version = "~=0.14.0"
+# Lock only releases at least 7 days old, so a broken one has time to be pulled.
+exclude-newer = "7 days"
+default-groups = []
