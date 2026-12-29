@@ -34,7 +34,7 @@ project-run: ## Run the app
 	uv run --locked python -m dramatispersonae.main
 
 project-run-dev: ## Run the app, restarting it when a Python file is saved
-	uv run --locked --group dev watchfiles --filter python "python -m dramatispersonae.main" dramatispersonae
+	uv run --locked --group dev watchfiles --filter python dramatispersonae.main.main dramatispersonae
 
 project-typos: ## Check spelling with Typos
 	uv run --locked --group dev typos
