@@ -1,12 +1,12 @@
 [project]
 name = "dramatis-personae"
-version = "0.1.0"
+version = "0.0.1"
 description = "Track the characters, families and factions in your favorite book series, and explore how they connect in an interactive generational tree."
 authors = [
     { name = "Jeremy Kazimer" },
 ]
 keywords = ["books", "characters", "family-tree", "tkinter"]
-requires-python = ">=3.14"
+requires-python = ">=3.15.3"
 dependencies = []
 
 [dependency-groups]

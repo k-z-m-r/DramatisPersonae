@@ -2,7 +2,7 @@
 
 Track the characters, families and factions in your favorite book series, and explore how they connect in an interactive generational tree.
 
-It is a desktop app, built with Tkinter, that keeps everything in a local SQLite file. So far it only opens an empty window.
+It is a desktop app, built with Tkinter, that keeps everything in a local SQLite file. So far it only opens a landing page.
 
 ## Prerequisites
 
