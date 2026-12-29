@@ -12,7 +12,7 @@ class Landing(ttk.Frame):
 
     @override
     def __init__(self, master: tk.Misc | None = None, **kwargs: Any) -> None:
-        """Lay out the logo, name and tagline.
+        """Lay out the logo, name, tagline and Series button.
 
         Args:
             master: The widget that holds the screen.
@@ -31,3 +31,7 @@ class Landing(ttk.Frame):
             text="Track the characters, families and factions"
             " in your favorite book series.",
         ).pack(pady=(8, 0))
+
+        ttk.Button(
+            self, text="Series", command=lambda: self.event_generate("<<OpenSeries>>")
+        ).pack(pady=(24, 0))
