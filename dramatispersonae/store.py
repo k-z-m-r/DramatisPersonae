@@ -15,6 +15,18 @@ def list_series() -> dict[int, dict[str, str]]:
     return {series_id: dict(values) for series_id, values in _series.items()}
 
 
+def get_series(series_id: int) -> dict[str, str]:
+    """Get one series.
+
+    Args:
+        series_id: The series' id.
+
+    Returns:
+        A copy of the series' name and description.
+    """
+    return dict(_series[series_id])
+
+
 def create_series(values: dict[str, str]) -> int:
     """Add a series.
 
