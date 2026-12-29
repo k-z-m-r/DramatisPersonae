@@ -50,3 +50,12 @@ def update_series(series_id: int, values: dict[str, str]) -> None:
         values: The series' new name and description.
     """
     _series[series_id] = dict(values)
+
+
+def delete_series(series_id: int) -> None:
+    """Delete a series.
+
+    Args:
+        series_id: The series' id.
+    """
+    del _series[series_id]

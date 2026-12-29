@@ -5,6 +5,7 @@ from tkinter import ttk
 from typing import Any, override
 
 from dramatispersonae import store
+from dramatispersonae.confirm import confirm_delete
 from dramatispersonae.frames.fields import Field, Form, Info, Table
 
 FIELDS = (
@@ -51,7 +52,10 @@ class Series(ttk.Frame):
         ttk.Button(
             buttons, text="Back to all series", command=lambda: self._show(self._tabs)
         ).pack(side="left")
-        ttk.Button(buttons, text="Edit", command=self._edit).pack(side="right")
+        for text, command in (("Delete", self._delete), ("Edit", self._edit)):
+            ttk.Button(buttons, text=text, command=command).pack(
+                side="right", padx=(8, 0)
+            )
         self._info = Info(self._info_page, fields=FIELDS)
         self._info.pack(expand=True, fill="both")
 
@@ -110,3 +114,12 @@ class Series(ttk.Frame):
         store.update_series(self._series_id, values)
         self._table.fill(store.list_series())
         self._show_info()
+
+    def _delete(self) -> None:
+        """Delete the open series if the user confirms it, then show the table."""
+        name = store.get_series(self._series_id)["name"]
+
+        if confirm_delete(self, name):
+            store.delete_series(self._series_id)
+            self._table.fill(store.list_series())
+            self._show(self._tabs)
