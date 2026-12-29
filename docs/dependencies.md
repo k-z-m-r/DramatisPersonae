@@ -4,7 +4,7 @@ Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`)
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The Python version uv picks is set in `.python-version`.
 
-Dependency groups, such as `dev`, are opt-in: `pyproject.toml` sets `default-groups = []`, so uv installs none unless a command asks for one. Make targets that need dev tools, such as the tests, linters and type checks, pass `--group dev`.
+Dependency groups, such as `dev`, are opt-in: `pyproject.toml` sets `default-groups = []`, so uv installs none unless a command asks for one. Make targets that need dev tools, such as the linters and type checks, pass `--group dev`.
 
 ## Bumping versions
 
@@ -20,7 +20,7 @@ Pinned with `~=` in `pyproject.toml`, and locked in `uv.lock`.
 - Within a pin's range, such as `ruff~=0.17.2` to 0.17.8: `uv lock --upgrade-package ruff`.
 - Every package within its range, including the ones pulled in by others: `uv lock --upgrade`.
 - Past it: raise the pin, such as to `ruff~=0.18.0`, then `uv lock`. Keep the raised pin only if the checks below pass.
-- Check: `make project-prek` and `make python-test`.
+- Check: `make project-prek`.
 
 ### GitHub Actions
 
