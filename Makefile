@@ -25,10 +25,16 @@ python-lint: ## Lint the code with Ruff, applying safe fixes
 ##@ Project
 # ==============================================================================
 
-.PHONY: project-prek project-typos project-zizmor
+.PHONY: project-prek project-run project-run-dev project-typos project-zizmor
 
 project-prek: ## Run all pre-commit hooks on every file with prek
 	uv run --locked --group dev prek run --all-files --show-diff-on-failure
+
+project-run: ## Run the app
+	uv run --locked python -m dramatispersonae.main
+
+project-run-dev: ## Run the app, restarting it when a Python file is saved
+	uv run --locked --group dev watchfiles --filter python dramatispersonae.main.main dramatispersonae
 
 project-typos: ## Check spelling with Typos
 	uv run --locked --group dev typos
