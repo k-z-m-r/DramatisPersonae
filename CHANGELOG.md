@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A landing page with the logo, name and tagline, opened with `make project-run`.
+- The logo as the window icon.
 - `make project-run-dev`, which restarts the app whenever a Python file is saved.
 - The project's tooling: uv, Make targets, pre-commit hooks, GitHub Actions workflows, issue templates and docs.
 
