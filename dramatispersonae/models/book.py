@@ -1,8 +1,14 @@
 """The model for books."""
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from dramatispersonae.models.series import SeriesId
+
+# The id of a book, for models that refer to one. Its title has to match the title of
+# `Book`, which is how the app finds what to choose from.
+type BookId = Annotated[int, Field(title="Books")]
 
 
 class Book(BaseModel):

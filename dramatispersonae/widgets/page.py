@@ -117,7 +117,7 @@ class Page(ttk.Frame):
         )
         form.pack(anchor="w")
 
-    def _save(self, item_id: int | None, entered: dict[str, str]) -> None:
+    def _save(self, item_id: int | None, entered: dict[str, str | list[str]]) -> None:
         """Check an item with Pydantic, save it, then leave the form.
 
         Args:
@@ -171,8 +171,11 @@ class Page(ttk.Frame):
         """
         values = item.model_dump(mode="json", exclude_none=True)
         for key in choices.keys() & values.keys():
+            is_list = self._schema.fields[key].type == "array"
+            ids = values[key] if is_list else [values[key]]
             # What it refers to may have been deleted.
-            values[key] = choices[key].get(values[key], "")
+            names = [choices[key][each] for each in ids if each in choices[key]]
+            values[key] = ", ".join(names)
 
         return values
 

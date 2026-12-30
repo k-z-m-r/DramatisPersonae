@@ -20,7 +20,7 @@ class Form(ttk.Frame):
         model: type[BaseModel],
         values: Mapping[str, Any],
         choices: Mapping[str, Mapping[int, str]],
-        on_save: Callable[[dict[str, str]], None],
+        on_save: Callable[[dict[str, str | list[str]]], None],
         on_cancel: Callable[[], None],
     ) -> None:
         """Lay out the inputs and buttons.
@@ -57,8 +57,8 @@ class Form(ttk.Frame):
     def _save(self) -> None:
         """Hand over what was entered, or show what is wrong with it."""
         # Leave out empty inputs, so that Pydantic fills in their defaults.
-        texts = {key: entry.read() for key, entry in self._inputs.items()}
-        entered = {key: text for key, text in texts.items() if text}
+        values = {key: entry.read() for key, entry in self._inputs.items()}
+        entered = {key: value for key, value in values.items() if value}
 
         try:
             self._on_save(entered)

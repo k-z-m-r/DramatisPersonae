@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dramatispersonae.models.book import BookId
+
 
 class Character(BaseModel):
     """A character."""
@@ -19,4 +21,9 @@ class Character(BaseModel):
         title="Description",
         description="Who the character is.",
         max_length=511,
+    )
+    books: list[BookId] = Field(
+        default=[],
+        title="Books",
+        description="The books the character is in.",
     )

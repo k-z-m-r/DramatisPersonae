@@ -40,7 +40,7 @@ class Input(ttk.Frame):
         caption.show(field)
         caption.pack(anchor="w")
 
-        self._box = make_box(self, field, str(value), choices)
+        self._box = make_box(self, field, value, choices)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
         # Opening a dropdown's list counts as leaving it, so check again after a choice.
@@ -50,11 +50,11 @@ class Input(ttk.Frame):
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
 
-    def read(self) -> str:
+    def read(self) -> str | list[str]:
         """Read what was entered.
 
         Returns:
-            The text, without any space around it.
+            The text without any space around it, or a list of ids.
         """
         return self._box.read()
 
@@ -68,10 +68,10 @@ class Input(ttk.Frame):
 
     def _check(self, _: tk.Event) -> None:
         """Show what the model finds wrong with what was entered, if anything."""
-        text = self.read()
+        value = self.read()
 
         try:
-            self._model.model_validate({self._key: text} if text else {})
+            self._model.model_validate({self._key: value} if value else {})
         except ValidationError as invalid:
             # The other fields are missing here, so only look at this one.
             self.show_error(explain(invalid).get(self._key, ""))

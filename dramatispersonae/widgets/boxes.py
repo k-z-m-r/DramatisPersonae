@@ -1,11 +1,13 @@
 """The boxes to fill in."""
 
 import tkinter as tk
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from typing import Any
 
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import FieldSchema
+from dramatispersonae.style import SMALL
 
 # How many characters fit on a line. A field that can hold more gets several lines.
 WIDTH = 64
@@ -84,12 +86,37 @@ class DropdownBox(ttk.Combobox):
         return self._ids[self.current()]
 
 
+class ChecklistBox(ttk.Frame):
+    """A box to tick for each item."""
+
+    def show(self, value: Collection[int], choices: Mapping[int, str]) -> None:
+        """Lay out the boxes, and tick some.
+
+        Args:
+            value: The ids of the items to tick.
+            choices: The names to choose from, by id.
+        """
+        self._ticks = {}
+        for item_id, name in choices.items():
+            self._ticks[item_id] = tick = tk.BooleanVar(self, item_id in value)
+            box = ttk.Checkbutton(self, text=name, variable=tick)
+            box.pack(anchor="w", pady=(0, SMALL))
+
+    def read(self) -> list[str]:
+        """Read what was ticked.
+
+        Returns:
+            The ids of the items.
+        """
+        return [str(item_id) for item_id, tick in self._ticks.items() if tick.get()]
+
+
 def make_box(
     parent: tk.Misc,
     field: FieldSchema,
-    value: str,
+    value: Any,
     choices: Mapping[int, str] | None,
-) -> TextBox | TextareaBox | DropdownBox:
+) -> TextBox | TextareaBox | DropdownBox | ChecklistBox:
     """Make the kind of box that suits a field, and fill it in.
 
     Args:
@@ -101,12 +128,17 @@ def make_box(
     Returns:
         The box.
     """
+    if choices is not None and field.type == "array":
+        checklist = ChecklistBox(parent)
+        checklist.show(value or [], choices)
+        return checklist
+
     if choices is not None:
         dropdown = DropdownBox(parent, width=WIDTH)
-        dropdown.show(value, choices)
+        dropdown.show(str(value), choices)
         return dropdown
 
     kind = TextareaBox if (field.max_length or 0) > WIDTH else TextBox
     box = kind(parent, width=WIDTH)
-    box.show(value)
+    box.show(str(value))
     return box
