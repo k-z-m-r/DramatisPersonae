@@ -27,6 +27,16 @@ class Store:
         # A database would also return new items each time.
         return {item_id: item.model_copy() for item_id, item in self._items.items()}
 
+    def list_names(self) -> dict[int, str]:
+        """List what every item is called.
+
+        Returns:
+            The first field of each item, by the item's id.
+        """
+        return {
+            item_id: str(next(iter(item))[1]) for item_id, item in self._items.items()
+        }
+
     def get(self, item_id: int) -> BaseModel:
         """Get one item.
 

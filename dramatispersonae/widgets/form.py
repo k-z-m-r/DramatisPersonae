@@ -18,6 +18,7 @@ class Form(ttk.Frame):
         self,
         model: type[BaseModel],
         values: Mapping[str, Any],
+        choices: Mapping[str, Mapping[int, str]],
         on_save: Callable[[dict[str, str]], None],
         on_cancel: Callable[[], None],
     ) -> None:
@@ -26,6 +27,8 @@ class Form(ttk.Frame):
         Args:
             model: The model of the item to fill in.
             values: The values to start with, by the field's name.
+            choices: The names to choose from in fields that refer to another item, by
+                the field's name and the other item's id.
             on_save: Called with what was entered. It can refuse with a
                 `ValidationError`.
             on_cancel: Called by the Cancel button.
@@ -35,7 +38,7 @@ class Form(ttk.Frame):
         self._inputs: dict[str, Input] = {}
         for key in model.model_json_schema()["properties"]:
             self._inputs[key] = Input(self)
-            self._inputs[key].show(model, key, values.get(key, ""))
+            self._inputs[key].show(model, key, values.get(key, ""), choices.get(key))
             self._inputs[key].pack(fill="x")
 
         for text, command, style in (

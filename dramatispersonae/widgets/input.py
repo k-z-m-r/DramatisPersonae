@@ -1,6 +1,7 @@
 """The input for one field."""
 
 import tkinter as tk
+from collections.abc import Mapping
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
@@ -14,13 +15,20 @@ from dramatispersonae.widgets.caption import Caption
 class Input(ttk.Frame):
     """A box to fill in, with a caption above and room for an error below."""
 
-    def show(self, model: type[BaseModel], key: str, value: object) -> None:
+    def show(
+        self,
+        model: type[BaseModel],
+        key: str,
+        value: object,
+        choices: Mapping[int, str] | None,
+    ) -> None:
         """Lay out the caption, box and error.
 
         Args:
             model: The model that the field belongs to.
             key: The field's name.
             value: The value to start with.
+            choices: The names to choose from, by id, if the field refers to an item.
         """
         self._model = model
         self._key = key
@@ -33,8 +41,7 @@ class Input(ttk.Frame):
         caption.show(field, key in schema.get("required", []))
         caption.pack(anchor="w")
 
-        self._box = make_box(self, field)
-        self._box.show(str(value))
+        self._box = make_box(self, field, str(value), choices)
         self._box.bind("<FocusOut>", self._check)
         self._box.pack(fill="x", pady=(SMALL, 0))
 

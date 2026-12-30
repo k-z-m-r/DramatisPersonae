@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dramatispersonae.models.series import SeriesId
+
 
 class Book(BaseModel):
     """A book."""
@@ -25,6 +27,11 @@ class Book(BaseModel):
         description="Who wrote the book.",
         min_length=1,
         max_length=63,
+    )
+    series: SeriesId | None = Field(
+        default=None,
+        title="Series",
+        description="The series the book belongs to.",
     )
     placement: str = Field(
         default="",

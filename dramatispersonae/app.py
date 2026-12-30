@@ -54,22 +54,17 @@ class App(ttk.App):
     def _show_landing(self) -> None:
         """Show the landing page."""
         landing = Landing(self)
-        landing.show(
-            {
-                title: partial(self._show_page, store)
-                for title, store in self._stores.items()
-            }
-        )
+        landing.show({title: partial(self._show_page, title) for title in self._stores})
         self._switch_to(landing)
 
-    def _show_page(self, store: Store) -> None:
+    def _show_page(self, title: str) -> None:
         """Show the page for one kind of item.
 
         Args:
-            store: Where the items are kept.
+            title: The title of the items' model.
         """
         page = Page(self)
-        page.show(store, go_home=self._show_landing)
+        page.show(title, self._stores, go_home=self._show_landing)
         self._switch_to(page)
 
     def _switch_to(self, page: ttk.Frame) -> None:
