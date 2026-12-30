@@ -106,7 +106,8 @@ class Table(ttk.Frame):
         row = self._tree.identify_row(event.y)
         column = self._tree.identify_column(event.x)
 
-        if row and self._tree.set(row, column).endswith("…"):
+        # On the border there can be a row but no column.
+        if row and column and self._tree.set(row, column).endswith("…"):
             key = self._tree.column(column, "id")
             self._tip.configure(text=self._rows[int(row)][key])
             self._tip.schedule()
