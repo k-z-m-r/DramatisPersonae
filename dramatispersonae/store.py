@@ -2,60 +2,58 @@
 
 from itertools import count
 
-_series: dict[int, dict[str, str]] = {}
-_series_ids = count(1)
+
+class Store:
+    """The values of every item of one kind, by id."""
+
+    def __init__(self) -> None:
+        """Start empty."""
+        self._items: dict[int, dict[str, str]] = {}
+        self._ids = count(1)
+
+    def list(self) -> dict[int, dict[str, str]]:
+        """List every item.
+
+        Returns:
+            A copy of each item's values, by its id.
+        """
+        return {item_id: dict(values) for item_id, values in self._items.items()}
+
+    def get(self, item_id: int) -> dict[str, str]:
+        """Get one item.
+
+        Args:
+            item_id: The item's id.
+
+        Returns:
+            A copy of the item's values.
+        """
+        return dict(self._items[item_id])
+
+    def create(self, values: dict[str, str]) -> None:
+        """Add an item.
+
+        Args:
+            values: The item's values.
+        """
+        self._items[next(self._ids)] = dict(values)
+
+    def update(self, item_id: int, values: dict[str, str]) -> None:
+        """Replace an item's values.
+
+        Args:
+            item_id: The item's id.
+            values: The item's new values.
+        """
+        self._items[item_id] = dict(values)
+
+    def delete(self, item_id: int) -> None:
+        """Delete an item.
+
+        Args:
+            item_id: The item's id.
+        """
+        del self._items[item_id]
 
 
-def list_series() -> dict[int, dict[str, str]]:
-    """List every series.
-
-    Returns:
-        A copy of each series' name and description, by its id.
-    """
-    return {series_id: dict(values) for series_id, values in _series.items()}
-
-
-def get_series(series_id: int) -> dict[str, str]:
-    """Get one series.
-
-    Args:
-        series_id: The series' id.
-
-    Returns:
-        A copy of the series' name and description.
-    """
-    return dict(_series[series_id])
-
-
-def create_series(values: dict[str, str]) -> int:
-    """Add a series.
-
-    Args:
-        values: The series' name and description.
-
-    Returns:
-        The new series' id.
-    """
-    series_id = next(_series_ids)
-    _series[series_id] = dict(values)
-
-    return series_id
-
-
-def update_series(series_id: int, values: dict[str, str]) -> None:
-    """Replace a series' values.
-
-    Args:
-        series_id: The series' id.
-        values: The series' new name and description.
-    """
-    _series[series_id] = dict(values)
-
-
-def delete_series(series_id: int) -> None:
-    """Delete a series.
-
-    Args:
-        series_id: The series' id.
-    """
-    del _series[series_id]
+series = Store()

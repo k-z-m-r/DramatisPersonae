@@ -39,7 +39,7 @@ class Series(ttk.Frame):
 
         self._table = Table(self._tabs)
         self._table.show(FIELDS, on_open=self._open)
-        self._table.fill(store.list_series())
+        self._table.fill(store.series.list())
         self._tabs.add(self._table, text="All series", padding=16)
 
         create = ttk.Frame(self._tabs, padding=16)
@@ -86,9 +86,9 @@ class Series(ttk.Frame):
         if values is None:
             return
 
-        store.create_series(values)
+        store.series.create(values)
         self._create_form.clear()
-        self._table.fill(store.list_series())
+        self._table.fill(store.series.list())
         self._tabs.select(self._table)
 
     def _open(self, series_id: int) -> None:
@@ -98,12 +98,12 @@ class Series(ttk.Frame):
 
     def _show_info(self) -> None:
         """Show the open series' info."""
-        self._info.show(store.get_series(self._series_id))
+        self._info.show(store.series.get(self._series_id))
         self._show(self._info_page)
 
     def _edit(self) -> None:
         """Show the open series in the edit form."""
-        self._edit_form.fill(store.get_series(self._series_id))
+        self._edit_form.fill(store.series.get(self._series_id))
         self._show(self._edit_page)
 
     def _save(self) -> None:
@@ -113,15 +113,15 @@ class Series(ttk.Frame):
         if values is None:
             return
 
-        store.update_series(self._series_id, values)
-        self._table.fill(store.list_series())
+        store.series.update(self._series_id, values)
+        self._table.fill(store.series.list())
         self._show_info()
 
     def _delete(self) -> None:
         """Delete the open series if the user confirms it, then show the table."""
-        name = store.get_series(self._series_id)["name"]
+        name = store.series.get(self._series_id)["name"]
 
         if confirm_delete(self, name):
-            store.delete_series(self._series_id)
-            self._table.fill(store.list_series())
+            store.series.delete(self._series_id)
+            self._table.fill(store.series.list())
             self._show(self._tabs)
