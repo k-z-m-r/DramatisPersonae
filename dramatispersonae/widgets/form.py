@@ -49,7 +49,8 @@ class Form(ttk.Frame):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))
 
-        # For rules that no single input breaks, such as two fields that must differ.
+        # For rules that no single input breaks, such as two fields that must differ. It
+        # also points out the other errors, which may be scrolled out of sight.
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(side="left")
 
@@ -63,6 +64,6 @@ class Form(ttk.Frame):
             self._on_save(entered)
         except ValidationError as invalid:
             messages = explain(invalid)
-            self._error.configure(text=messages.get("", ""))
+            self._error.configure(text=messages.get("", "Check the fields above."))
             for key, entry in self._inputs.items():
                 entry.show_error(messages.get(key, ""))

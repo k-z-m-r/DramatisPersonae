@@ -1,4 +1,4 @@
-"""The boxes to type in."""
+"""The boxes to fill in."""
 
 import tkinter as tk
 from collections.abc import Mapping

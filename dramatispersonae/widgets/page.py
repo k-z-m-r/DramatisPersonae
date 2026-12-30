@@ -53,7 +53,7 @@ class Page(ttk.Frame):
         choices = self._list_choices()
         rows = {
             key: self._describe(item, choices)
-            for key, item in self._store.list().items()
+            for key, item in self._store.list_items().items()
         }
         table.show(self._schema, rows, on_open=self._show_info)
         table.pack(expand=True, fill="both")
@@ -139,10 +139,9 @@ class Page(ttk.Frame):
         Args:
             item_id: The item's id.
         """
-        # The first field names the item.
-        _, name = next(iter(self._store.get(item_id)))
+        name = self._store.list_names()[item_id]
 
-        if confirm_delete(self, str(name)):
+        if confirm_delete(self, name):
             self._store.delete(item_id)
             self._show_table()
 

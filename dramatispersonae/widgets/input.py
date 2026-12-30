@@ -41,8 +41,11 @@ class Input(ttk.Frame):
         caption.pack(anchor="w")
 
         self._box = make_box(self, field, str(value), choices)
-        self._box.bind("<FocusOut>", self._check)
         self._box.pack(fill="x", pady=(SMALL, 0))
+
+        # Opening a dropdown's list counts as leaving it, so check again after a choice.
+        for sequence in ("<FocusOut>", "<<ComboboxSelected>>"):
+            self._box.bind(sequence, self._check)
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))

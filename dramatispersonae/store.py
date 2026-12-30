@@ -18,7 +18,7 @@ class Store:
         self._items: dict[int, BaseModel] = {}
         self._ids = count(1)
 
-    def list(self) -> dict[int, BaseModel]:
+    def list_items(self) -> dict[int, BaseModel]:
         """List every item.
 
         Returns:
