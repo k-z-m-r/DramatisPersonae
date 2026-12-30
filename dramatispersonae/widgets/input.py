@@ -70,7 +70,7 @@ class Input(ttk.Frame):
         value = self.read()
 
         try:
-            self._model.model_validate({self._key: value} if value else {})
+            self._model.model_validate({} if value == "" else {self._key: value})
         except ValidationError as invalid:
             # The other fields are missing here, so only look at this one.
             self.show_error(explain(invalid).get(self._key, ""))

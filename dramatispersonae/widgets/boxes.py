@@ -67,13 +67,14 @@ class DropdownBox(ttk.Combobox):
 
         Args:
             value: The id to start with.
-            choices: The names to choose from, by id. The first is the default.
+            choices: The names to choose from, by id.
         """
         self._ids = [*map(str, choices)]
         self.configure(values=[*choices.values()], state="readonly")
 
         # What it refers to may have been deleted.
-        self.current(self._ids.index(value) if value in self._ids else 0)
+        if value in self._ids:
+            self.current(self._ids.index(value))
 
         # Without its usual bindings for scrolling, the mouse wheel can't change the
         # choice by accident.
@@ -84,10 +85,11 @@ class DropdownBox(ttk.Combobox):
         """Read what was chosen.
 
         Returns:
-            Its id.
+            Its id, or nothing.
         """
-        # Names can repeat, so go by position.
-        return self._ids[self.current()]
+        # Names can repeat, so go by position, which is -1 if nothing was chosen.
+        index = self.current()
+        return self._ids[index] if index >= 0 else ""
 
 
 class ChecklistBox(ttk.Frame):
@@ -118,33 +120,39 @@ class ChecklistBox(ttk.Frame):
 class GroupedBox(ttk.Frame):
     """A dropdown of groups, with the items of the chosen group below."""
 
-    def show(self, value: Collection[int], groups: Groups) -> None:
+    def show(self, value: Collection[Any], groups: Groups) -> None:
         """Lay out the groups and items.
 
         Args:
-            value: The ids of the items to start with.
+            value: The ids of the items to start with, or "" to start with no group.
             groups: The items to choose from. The first group is for items without one.
         """
-        self._value = value
+        self._value = value or []
         self._groups = groups
 
-        # Start with the group that holds the items.
-        start = next((name for name in groups if groups[name].keys() & value), "")
+        # Start with the group that holds the items, or else the first. A new item has
+        # none yet, so that one has to be chosen.
+        holding = [name for name in groups if groups[name].keys() & value]
+        start = "" if value == "" else [*holding, *groups][0]
+
         self._group = DropdownBox(self, width=WIDTH)
         self._group.show(start, {name: name for name in groups})
         self._group.bind("<<ComboboxSelected>>", self._show_items)
         self._group.pack(fill="x", pady=(0, SMALL))
 
-        # Stands in until the items replace it.
-        self._items: ChecklistBox | DropdownBox = DropdownBox(self)
-        self._show_items()
+        self._items: ChecklistBox | DropdownBox | None = None
+        if self._group.read():
+            self._show_items()
 
-    def read(self) -> list[str]:
+    def read(self) -> str | list[str]:
         """Read which items were chosen.
 
         Returns:
-            The ids of the items, all from one group.
+            The ids of the items, all from one group, or "" if no group was chosen.
         """
+        if self._items is None:
+            return ""
+
         chosen = self._items.read()
         if isinstance(chosen, list):
             return chosen
@@ -152,7 +160,9 @@ class GroupedBox(ttk.Frame):
 
     def _show_items(self, _: tk.Event | None = None) -> None:
         """Show the items of the chosen group."""
-        self._items.destroy()
+        if self._items is not None:
+            self._items.destroy()
+
         names = self._groups[self._group.read()]
 
         if self._group.current() == 0:
@@ -164,6 +174,9 @@ class GroupedBox(ttk.Frame):
             self._items.show(self._value, names)
 
         self._items.pack(fill="x")
+
+        # Tell the input that something was chosen, so that it checks again.
+        self.event_generate("<<ComboboxSelected>>")
 
 
 def make_box(
@@ -185,7 +198,7 @@ def make_box(
     """
     if groups is not None and field.type == "array":
         grouped = GroupedBox(parent)
-        grouped.show(value or [], groups)
+        grouped.show(value, groups)
         return grouped
 
     if groups is not None:

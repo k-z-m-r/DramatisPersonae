@@ -57,9 +57,10 @@ class Form(ttk.Frame):
 
     def _save(self) -> None:
         """Hand over what was entered, or show what is wrong with it."""
-        # Leave out empty inputs, so that Pydantic fills in their defaults.
+        # Leave out empty inputs, so that Pydantic fills in their defaults. An empty
+        # list stays, because it was chosen.
         values = {key: entry.read() for key, entry in self._inputs.items()}
-        entered = {key: value for key, value in values.items() if value}
+        entered = {key: value for key, value in values.items() if value != ""}
 
         try:
             self._on_save(entered)
