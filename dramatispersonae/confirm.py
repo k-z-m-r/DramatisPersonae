@@ -15,6 +15,7 @@ def confirm_delete(parent: tk.Misc, name: str) -> bool:
     Returns:
         Whether the answer was Yes.
     """
+    # A long name would bury the question.
     if len(name) > 100:
         name = f"{name[:100].rstrip()}…"
 

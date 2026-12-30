@@ -15,12 +15,14 @@ def apply_style(window: ttk.App) -> None:
     Args:
         window: The app's main window.
     """
+    # One font everywhere, in three sizes.
     ttk.Fonts.set_global_family("Segoe UI")
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
         ttk.Fonts.configure(name, size=11)
     ttk.Fonts.configure(LABEL_FONT, size=10, weight="normal")
     ttk.Fonts.configure(TITLE_FONT, size=24, weight="bold")
 
+    # The rest of the palette is worked out from these colors.
     ttk.Theme(
         name="book",
         primary="#3c7d5a",

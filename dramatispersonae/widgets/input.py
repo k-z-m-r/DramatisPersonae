@@ -7,13 +7,14 @@ from pydantic.json_schema import JsonSchemaValue
 
 from dramatispersonae.style import LABEL_FONT, SMALL
 from dramatispersonae.widgets.boxes import make_box
+from dramatispersonae.widgets.caption import Caption
 
 
 class Input(ttk.Frame):
-    """A box that refuses what its field doesn't allow, and says why below."""
+    """A box to fill in, with a caption above and room for an error below."""
 
     def show(self, field: JsonSchemaValue, required: bool, value: object) -> None:
-        """Lay out the label, hint, box and error.
+        """Lay out the caption, box and error.
 
         Args:
             field: The JSON schema of the field to ask for.
@@ -23,30 +24,17 @@ class Input(ttk.Frame):
         self._field = field
         self._required = required
 
-        top = ttk.Frame(self)
-        top.pack(anchor="w")
+        caption = Caption(self)
+        caption.show(field, required)
+        caption.pack(anchor="w")
 
-        label = ttk.Label(
-            top, text=field["title"], bootstyle="secondary", font=LABEL_FONT
-        )
-        label.pack(side="left")
-
-        if required:
-            star = ttk.Label(top, text="*", bootstyle="danger", font=LABEL_FONT)
-            star.pack(side="left")
-
-        if hint := field.get("description"):
-            icon = ttk.Label(top, bootstyle="secondary")
-            ttk.apply_icon(icon, "info-circle", size=12)
-            icon.pack(side="left", padx=(SMALL, 0))
-            ttk.ToolTip(icon, text=hint, bootstyle="inverse secondary")
-
+        # Text saved before a limit was lowered can be over it, and still has to fit in
+        # the box to be shortened.
         text = str(value)
-        # Saved text can be longer than a limit that was lowered since, and has to fit
-        # for it to be shortened.
-        self._longest = max(field.get("maxLength", math.inf), len(text))
+        self._max_length = max(field.get("maxLength", math.inf), len(text))
+
         self._box = make_box(self, field)
-        self._box.show(text, self._fits)
+        self._box.show(text, self._accept)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
@@ -60,45 +48,46 @@ class Input(ttk.Frame):
         """
         return self._box.read().strip()
 
-    def check(self) -> bool:
-        """Check that enough was entered, and show an error if not.
+    def find_error(self) -> str:
+        """Find what is wrong with what was entered.
 
         Returns:
-            Whether nothing is wrong.
+            The error, or nothing if it can be saved.
         """
         length = len(self.read())
-        shortest = self._field.get("minLength", 0)
+        min_length = self._field.get("minLength", 0)
 
-        error = ""
         if self._required and not length:
-            error = f"{self._field['title']} is required."
-        elif 0 < length < shortest:
-            error = f"{self._field['title']} needs at least {shortest} characters."
+            return f"{self._field['title']} is required."
 
-        self.show_error(error)
-        return not error
+        # An optional field can still be left empty.
+        if 0 < length < min_length:
+            return f"{self._field['title']} needs at least {min_length} characters."
+
+        return ""
 
     def show_error(self, error: str) -> None:
-        """Show what is wrong with what was entered.
+        """Show an error below the box.
 
         Args:
             error: The error, or nothing to clear it.
         """
         self._error.configure(text=error)
 
-    def _fits(self, text: str) -> bool:
-        """Check that text is not too long, and show an error if it is.
+    def _accept(self, text: str) -> bool:
+        """Accept a change unless it makes the text too long, and show why if not.
 
         Args:
-            text: The text the box would hold.
+            text: The text after the change.
 
         Returns:
-            Whether the box can hold it.
+            Whether to keep the change.
         """
-        error = ""
-        if len(text) > self._longest:
-            longest = self._field["maxLength"]
-            error = f"{self._field['title']} can't go over {longest} characters."
+        if len(text) <= self._max_length:
+            self.show_error("")
+            return True
 
-        self.show_error(error)
-        return not error
+        # Name the field's own limit, even if older text made room for more.
+        limit = self._field["maxLength"]
+        self.show_error(f"{self._field['title']} can't go over {limit} characters.")
+        return False

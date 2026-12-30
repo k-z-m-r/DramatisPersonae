@@ -32,6 +32,7 @@ class Form(ttk.Frame):
         """
         # The schema leaves this out when nothing is required.
         required = schema.get("required", [])
+
         inputs: dict[str, Input] = {}
         for key, field in schema["properties"].items():
             inputs[key] = Input(self)
@@ -40,13 +41,19 @@ class Form(ttk.Frame):
 
         def save() -> None:
             """Hand over what was entered, or show what is wrong under each input."""
-            # Check every input first, so that all the errors show at once.
-            checks = [box.check() for box in inputs.values()]
-            if not all(checks):
+            errors = {key: entry.find_error() for key, entry in inputs.items()}
+
+            # Show them all at once, which also clears the ones that were fixed.
+            for key, error in errors.items():
+                inputs[key].show_error(error)
+
+            if any(errors.values()):
                 return
 
-            # Without the empty inputs, their fields get their defaults.
-            entered = {key: text for key, box in inputs.items() if (text := box.read())}
+            # Leave out empty inputs, so that Pydantic fills in their defaults.
+            texts = {key: entry.read() for key, entry in inputs.items()}
+            entered = {key: text for key, text in texts.items() if text}
+
             try:
                 on_save(entered)
             except ValidationError as error:

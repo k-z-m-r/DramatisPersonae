@@ -25,14 +25,17 @@ class Info(ttk.ScrolledText):
         text.tag_configure("label", font=LABEL_FONT, spacing1="18p", spacing3="3p")
         text.tag_configure("muted", foreground=muted)
 
-        (name, _), *rest = schema["properties"].items()
-        text.insert("end", values.get(name, ""), "title")
+        fields = schema["properties"]
+        first, *rest = fields
+        text.insert("end", values.get(first, ""), "title")
 
-        for key, field in rest:
-            text.insert("end", f"\n{field['title']}\n", ("label", "muted"))
+        for key in rest:
+            label = fields[key]["title"]
+            text.insert("end", f"\n{label}\n", ("label", "muted"))
+
             if value := str(values.get(key, "")):
                 text.insert("end", value)
             else:
-                text.insert("end", f"No {field['title'].lower()}.", "muted")
+                text.insert("end", f"No {label.lower()}.", "muted")
 
         text.configure(state="disabled", wrap="word")

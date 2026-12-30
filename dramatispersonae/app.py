@@ -44,6 +44,8 @@ class App(ttk.App):
         self._stores = {
             model.model_json_schema()["title"]: Store(model) for model in MODELS
         }
+
+        # Stands in until the landing page replaces it.
         self._page = ttk.Frame(self)
         self._show_landing()
 
@@ -56,7 +58,7 @@ class App(ttk.App):
                 for title, store in self._stores.items()
             }
         )
-        self._show(landing)
+        self._switch_to(landing)
 
     def _show_page(self, store: Store) -> None:
         """Show the page for one kind of item.
@@ -66,9 +68,9 @@ class App(ttk.App):
         """
         page = Page(self)
         page.show(store, go_home=self._show_landing)
-        self._show(page)
+        self._switch_to(page)
 
-    def _show(self, page: ttk.Frame) -> None:
+    def _switch_to(self, page: ttk.Frame) -> None:
         """Replace the page in the window.
 
         Args:

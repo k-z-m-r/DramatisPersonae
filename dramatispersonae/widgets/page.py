@@ -28,9 +28,9 @@ class Page(ttk.Frame):
         self._schema = store.model.model_json_schema()
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE))
-        self._show_all()
+        self._show_table()
 
-    def _show_all(self) -> None:
+    def _show_table(self) -> None:
         """Show every item in a table."""
         self._clear()
 
@@ -61,7 +61,7 @@ class Page(ttk.Frame):
         header = Header(self)
         header.show(
             "",
-            ("Back", self._show_all),
+            ("Back", self._show_table),
             ("Delete", partial(self._delete, item_id), "danger"),
             ("Edit", partial(self._show_form, item_id), "primary"),
         )
@@ -79,11 +79,14 @@ class Page(ttk.Frame):
             item_id: The id of the item to change, or `None` to add one.
         """
         if item_id is None:
+            title = "New"
             # A new item starts with only its defaults.
-            title, item = "New", self._store.model.model_construct()
-            save, go_back = self._store.create, self._show_all
+            item = self._store.model.model_construct()
+            save = self._store.create
+            go_back = self._show_table
         else:
-            title, item = "Edit", self._store.get(item_id)
+            title = "Edit"
+            item = self._store.get(item_id)
             save = partial(self._store.update, item_id)
             go_back = partial(self._show_info, item_id)
 
@@ -103,10 +106,10 @@ class Page(ttk.Frame):
         header.pack(fill="x")
 
         # A form can be taller than the window.
-        frame = ttk.ScrolledFrame(self)
-        frame.pack(expand=True, fill="both")
+        scroller = ttk.ScrolledFrame(self)
+        scroller.pack(expand=True, fill="both")
 
-        form = Form(frame)
+        form = Form(scroller)
         values = item.model_dump(exclude_none=True)
         form.show(self._schema, values, save_and_go_back, go_back)
         form.pack(anchor="w")
@@ -117,10 +120,12 @@ class Page(ttk.Frame):
         Args:
             item_id: The item's id.
         """
+        # The first field names the item.
         _, name = next(iter(self._store.get(item_id)))
+
         if confirm_delete(self, str(name)):
             self._store.delete(item_id)
-            self._show_all()
+            self._show_table()
 
     def _clear(self) -> None:
         """Remove what the page shows."""

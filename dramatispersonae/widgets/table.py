@@ -49,6 +49,7 @@ class Table(ttk.Frame):
         # The first column names the item, and the others share the space that is left.
         tree.column("#1", width=self.winfo_pixels("165p"), stretch=False)
 
+        # The rows start out empty, and `Cells` fills them in.
         for item_id in rows:
             tree.insert("", "end", iid=item_id)
 
@@ -56,9 +57,9 @@ class Table(ttk.Frame):
 
         # Tk has no option to stop columns being resized by dragging their edges, so
         # keep it from handling the mouse there.
-        for name in ("<Motion>", "<Button-1>"):
+        for sequence in ("<Motion>", "<Button-1>"):
             tree.bind(
-                name,
+                sequence,
                 lambda event: (
                     "break"
                     if tree.identify_region(event.x, event.y) == "separator"
@@ -67,9 +68,9 @@ class Table(ttk.Frame):
                 add=True,
             )
 
-        tree.bind("<ButtonRelease-1>", lambda event: self._click(event, on_open))
+        tree.bind("<ButtonRelease-1>", lambda event: self._open_row(event, on_open))
 
-    def _click(self, event: tk.Event, on_open: Callable[[int], None]) -> str | None:
+    def _open_row(self, event: tk.Event, on_open: Callable[[int], None]) -> str | None:
         """Open a row if the click started and ended on it.
 
         Args:

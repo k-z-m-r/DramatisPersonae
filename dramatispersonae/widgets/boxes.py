@@ -46,19 +46,28 @@ class Lines(ttk.Text):
         self.insert("end", value)
         self.configure(height=6, wrap="word", undo=True)
 
+        # Filling in the box doesn't count as a change.
+        self.edit_modified(False)
+
         def check_change(_: object) -> None:
             """Take back the last change if it isn't accepted."""
+            # Keys that only move the cursor end up here too.
+            if not self.edit_modified():
+                return
+
             if accept(self.read()):
                 self.edit_separator()
             else:
                 self.edit_undo()
 
+            self.edit_modified(False)
+
         # Tk can't refuse a change here, so check right after it: this puts our
         # bindings behind the ones that make the change.
         own, kind, *rest = self.bindtags()
         self.bindtags((kind, own, *rest))
-        for event in ("<Key>", "<<Paste>>"):
-            self.bind(event, check_change)
+        for sequence in ("<Key>", "<<Paste>>"):
+            self.bind(sequence, check_change)
 
     def read(self) -> str:
         """Read what was entered.

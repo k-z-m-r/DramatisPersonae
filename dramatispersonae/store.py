@@ -24,6 +24,7 @@ class Store:
         Returns:
             A copy of each item, by its id.
         """
+        # A database would also return new items each time.
         return {item_id: item.model_copy() for item_id, item in self._items.items()}
 
     def get(self, item_id: int) -> BaseModel:

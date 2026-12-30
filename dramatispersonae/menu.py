@@ -21,6 +21,7 @@ def add_text_menu(window: tk.Tk) -> None:
             event: The right click.
         """
         text = event.widget
+        # A right click doesn't move the focus by itself.
         text.focus_set()
 
         editable = str(text.cget("state")) == "normal"
@@ -35,6 +36,7 @@ def add_text_menu(window: tk.Tk) -> None:
             if editable or not edits:
                 send = partial(text.event_generate, action)
                 menu.add_command(label=label, command=send)
+
         menu.tk_popup(event.x_root, event.y_root)
 
     # Every widget of these two kinds shares the binding.
