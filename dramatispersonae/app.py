@@ -9,6 +9,7 @@ from dramatispersonae.frames.landing import Landing
 from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
+from dramatispersonae.models.character import Character
 from dramatispersonae.models.series import Series
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
@@ -18,7 +19,7 @@ from dramatispersonae.widgets.page import Page
 # Each gets a button on the landing page, from top to bottom. The button shows the
 # model's title, which is its class name unless `model_config` sets one. The first field
 # of a model names its items.
-MODELS = (Series, Book)
+MODELS = (Series, Book, Character)
 
 
 class App(ttk.App):
