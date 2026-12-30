@@ -26,7 +26,7 @@ class Info(ttk.ScrolledText):
         text.tag_configure("muted", foreground=muted)
 
         (name, _), *rest = schema["properties"].items()
-        text.insert("end", values[name], "title")
+        text.insert("end", values.get(name, ""), "title")
 
         for key, field in rest:
             text.insert("end", f"\n{field['title']}\n", ("label", "muted"))

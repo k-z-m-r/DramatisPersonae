@@ -35,10 +35,10 @@ class Input(ttk.Frame):
         self._box.show(text, self._fits)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
-        # The JSON schema keyword for any field's help, not the field named description.
-        if "description" in field:
-            text = field["description"]
-            label = ttk.Label(self, text=text, bootstyle="secondary", font=LABEL_FONT)
+        if help_text := field.get("description"):
+            label = ttk.Label(
+                self, text=help_text, bootstyle="secondary", font=LABEL_FONT
+            )
             label.pack(anchor="w")
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)

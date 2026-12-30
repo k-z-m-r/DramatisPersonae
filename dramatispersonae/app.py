@@ -13,7 +13,8 @@ from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
 from dramatispersonae.widgets.page import Page
 
-# Each gets a button on the landing page, from top to bottom.
+# Each gets a button on the landing page, from top to bottom. The first field of a model
+# names its items.
 MODELS = (Series,)
 
 
@@ -40,7 +41,9 @@ class App(ttk.App):
         apply_style(self)
         add_text_menu(self)
 
-        self._stores = [Store(model) for model in MODELS]
+        self._stores = {
+            model.model_json_schema()["title"]: Store(model) for model in MODELS
+        }
         self._page = ttk.Frame(self)
         self._show_landing()
 
@@ -49,10 +52,8 @@ class App(ttk.App):
         landing = Landing(self)
         landing.show(
             {
-                store.model.model_json_schema()["title"]: partial(
-                    self._show_page, store
-                )
-                for store in self._stores
+                title: partial(self._show_page, store)
+                for title, store in self._stores.items()
             }
         )
         self._show(landing)

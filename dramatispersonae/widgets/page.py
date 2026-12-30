@@ -33,6 +33,7 @@ class Page(ttk.Frame):
     def _show_all(self) -> None:
         """Show every item in a table."""
         self._clear()
+
         header = Header(self)
         header.show(
             self._schema["title"],
@@ -40,6 +41,7 @@ class Page(ttk.Frame):
             ("New", self._show_form, "primary"),
         )
         header.pack(fill="x")
+
         table = Table(self)
         rows = {
             key: item.model_dump(exclude_none=True)
@@ -55,6 +57,7 @@ class Page(ttk.Frame):
             item_id: The item's id.
         """
         self._clear()
+
         header = Header(self)
         header.show(
             "",
@@ -63,6 +66,7 @@ class Page(ttk.Frame):
             ("Edit", partial(self._show_form, item_id), "primary"),
         )
         header.pack(fill="x")
+
         info = Info(self)
         item = self._store.get(item_id)
         info.show(self._schema, item.model_dump(exclude_none=True))
@@ -93,11 +97,16 @@ class Page(ttk.Frame):
             go_back()
 
         self._clear()
+
         header = Header(self)
         header.show(title, ("Back", go_back))
         header.pack(fill="x")
 
-        form = Form(self)
+        # A form can be taller than the window.
+        frame = ttk.ScrolledFrame(self)
+        frame.pack(expand=True, fill="both")
+
+        form = Form(frame)
         values = item.model_dump(exclude_none=True)
         form.show(self._schema, values, save_and_go_back, go_back)
         form.pack(anchor="w")
@@ -109,7 +118,7 @@ class Page(ttk.Frame):
             item_id: The item's id.
         """
         _, name = next(iter(self._store.get(item_id)))
-        if confirm_delete(self, name):
+        if confirm_delete(self, str(name)):
             self._store.delete(item_id)
             self._show_all()
 

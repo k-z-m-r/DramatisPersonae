@@ -28,9 +28,9 @@ class Line(ttk.Entry):
         """Read what was entered.
 
         Returns:
-            The text.
+            The text, on one line even if several were pasted.
         """
-        return self.get()
+        return " ".join(self.get().split())
 
 
 class Lines(ttk.Text):

@@ -43,6 +43,9 @@ class Table(ttk.Frame):
 
         for key, field in fields.items():
             tree.heading(key, text=field["title"], anchor="w")
+            # Columns grow to fill the table but never shrink to fit it, so start small.
+            tree.column(key, width=1)
+
         # The first column names the item, and the others share the space that is left.
         tree.column("#1", width=self.winfo_pixels("165p"), stretch=False)
 
