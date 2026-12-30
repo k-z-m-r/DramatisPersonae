@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
 
 from dramatispersonae.errors import explain
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.style import LABEL_FONT, SMALL
 from dramatispersonae.widgets.input import Input
 
@@ -18,6 +19,7 @@ class Form(ttk.Frame):
         self,
         model: type[BaseModel],
         values: Mapping[str, Any],
+        choices: Mapping[str, Mapping[int, str]],
         on_save: Callable[[dict[str, str]], None],
         on_cancel: Callable[[], None],
     ) -> None:
@@ -26,6 +28,8 @@ class Form(ttk.Frame):
         Args:
             model: The model of the item to fill in.
             values: The values to start with, by the field's name.
+            choices: The names to choose from in fields that refer to another item, by
+                the field's name and the other item's id.
             on_save: Called with what was entered. It can refuse with a
                 `ValidationError`.
             on_cancel: Called by the Cancel button.
@@ -33,9 +37,9 @@ class Form(ttk.Frame):
         self._on_save = on_save
 
         self._inputs: dict[str, Input] = {}
-        for key in model.model_json_schema()["properties"]:
+        for key in parse_schema(model).fields:
             self._inputs[key] = Input(self)
-            self._inputs[key].show(model, key, values.get(key, ""))
+            self._inputs[key].show(model, key, values.get(key, ""), choices.get(key))
             self._inputs[key].pack(fill="x")
 
         for text, command, style in (
@@ -45,7 +49,8 @@ class Form(ttk.Frame):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))
 
-        # For rules that no single input breaks, such as two fields that must differ.
+        # For rules that no single input breaks, such as two fields that must differ. It
+        # also points out the other errors, which may be scrolled out of sight.
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(side="left")
 
@@ -59,6 +64,6 @@ class Form(ttk.Frame):
             self._on_save(entered)
         except ValidationError as invalid:
             messages = explain(invalid)
-            self._error.configure(text=messages.get("", ""))
+            self._error.configure(text=messages.get("", "Check the fields above."))
             for key, entry in self._inputs.items():
                 entry.show_error(messages.get(key, ""))

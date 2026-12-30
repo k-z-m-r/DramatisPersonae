@@ -1,10 +1,13 @@
 """The page that manages one kind of item."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
+from typing import Any
 
 import ttkbootstrap as ttk
+from pydantic import BaseModel
 
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
 from dramatispersonae.widgets.confirm import confirm_delete
@@ -17,15 +20,19 @@ from dramatispersonae.widgets.table import Table
 class Page(ttk.Frame):
     """A table, info and form for one kind of item."""
 
-    def show(self, store: Store, go_home: Callable[[], None]) -> None:
+    def show(
+        self, title: str, stores: Mapping[str, Store], go_home: Callable[[], None]
+    ) -> None:
         """Show the table.
 
         Args:
-            store: Where the items are kept.
+            title: The title of the items' model.
+            stores: Where the items of every model are kept, by the model's title.
             go_home: Called by the Home button.
         """
-        self._store = store
-        self._schema = store.model.model_json_schema()
+        self._stores = stores
+        self._store = stores[title]
+        self._schema = parse_schema(self._store.model)
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE))
         self._show_table()
@@ -36,16 +43,17 @@ class Page(ttk.Frame):
 
         header = Header(self)
         header.show(
-            self._schema["title"],
+            self._schema.title,
             ("Home", self._go_home),
             ("New", self._show_form, "primary"),
         )
         header.pack(fill="x")
 
         table = Table(self)
+        choices = self._list_choices()
         rows = {
-            key: item.model_dump(mode="json", exclude_none=True)
-            for key, item in self._store.list().items()
+            key: self._describe(item, choices)
+            for key, item in self._store.list_items().items()
         }
         table.show(self._schema, rows, on_open=self._show_info)
         table.pack(expand=True, fill="both")
@@ -69,7 +77,7 @@ class Page(ttk.Frame):
 
         info = Info(self)
         item = self._store.get(item_id)
-        info.show(self._schema, item.model_dump(mode="json", exclude_none=True))
+        info.show(self._schema, self._describe(item, self._list_choices()))
         info.pack(expand=True, fill="both")
 
     def _show_form(self, item_id: int | None = None) -> None:
@@ -100,7 +108,13 @@ class Page(ttk.Frame):
 
         form = Form(scroller)
         values = item.model_dump(mode="json", exclude_none=True)
-        form.show(self._store.model, values, partial(self._save, item_id), go_back)
+        form.show(
+            self._store.model,
+            values,
+            self._list_choices(),
+            partial(self._save, item_id),
+            go_back,
+        )
         form.pack(anchor="w")
 
     def _save(self, item_id: int | None, entered: dict[str, str]) -> None:
@@ -125,12 +139,42 @@ class Page(ttk.Frame):
         Args:
             item_id: The item's id.
         """
-        # The first field names the item.
-        _, name = next(iter(self._store.get(item_id)))
+        name = self._store.list_names()[item_id]
 
-        if confirm_delete(self, str(name)):
+        if confirm_delete(self, name):
             self._store.delete(item_id)
             self._show_table()
+
+    def _list_choices(self) -> dict[str, dict[int, str]]:
+        """List what can be chosen in each field that refers to another item.
+
+        Returns:
+            The names to choose from, by the field's name and the other item's id.
+        """
+        return {
+            key: self._stores[field.reference].list_names()
+            for key, field in self._schema.fields.items()
+            if field.reference in self._stores
+        }
+
+    def _describe(
+        self, item: BaseModel, choices: Mapping[str, Mapping[int, str]]
+    ) -> dict[str, Any]:
+        """Get the values of an item, with names in place of ids.
+
+        Args:
+            item: The item.
+            choices: The names of the items it can refer to, from `_list_choices`.
+
+        Returns:
+            The values to show, by the field's name.
+        """
+        values = item.model_dump(mode="json", exclude_none=True)
+        for key in choices.keys() & values.keys():
+            # What it refers to may have been deleted.
+            values[key] = choices[key].get(values[key], "")
+
+        return values
 
     def _clear(self) -> None:
         """Remove what the page shows."""
