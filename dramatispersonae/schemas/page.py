@@ -32,7 +32,9 @@ class Page(ttk.Frame):
 
     def _show_all(self) -> None:
         """Show every item in a table."""
-        self._start(self.title, ("Home", self._go_home), ("New", self._show_new))
+        self._start(
+            self.title, ("Home", self._go_home), ("New", self._show_new, "primary")
+        )
 
         table = Table(self)
         table.show(self.fields, self.store.list(), on_open=self._show_info)
@@ -43,8 +45,8 @@ class Page(ttk.Frame):
         self._start(
             "",
             ("Back", self._show_all),
-            ("Delete", lambda: self._delete(item_id)),
-            ("Edit", lambda: self._show_edit(item_id)),
+            ("Delete", lambda: self._delete(item_id), "danger"),
+            ("Edit", lambda: self._show_edit(item_id), "primary"),
         )
 
         info = Info(self)
@@ -96,9 +98,9 @@ class Page(ttk.Frame):
         self,
         title: str,
         back: tuple[str, Callable[[], None]],
-        *buttons: tuple[str, Callable[[], None]],
+        *buttons: tuple[str, Callable[[], None], str],
     ) -> None:
-        """Clear the page, then add its way back, title and buttons, main one last."""
+        """Clear the page, then add its way back, title and buttons."""
         for widget in self.winfo_children():
             widget.destroy()
 
@@ -109,11 +111,9 @@ class Page(ttk.Frame):
             side="left"
         )
 
-        style = "primary"
-        for text, command in reversed(buttons):
+        for text, command, style in reversed(buttons):
             button = ttk.Button(bar, text=text, command=command, bootstyle=style)
             button.pack(side="right", padx=(SMALL, 0))
-            style = "neutral outline"
 
         if title:
             label = ttk.Label(self, text=title, font="TkCaptionFont")

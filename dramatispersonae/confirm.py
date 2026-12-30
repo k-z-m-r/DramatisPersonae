@@ -1,7 +1,8 @@
 """Prompts that ask before doing something."""
 
 import tkinter as tk
-from tkinter import messagebox
+
+from ttkbootstrap.dialogs import Messagebox
 
 
 def confirm_delete(parent: tk.Misc, name: str) -> bool:
@@ -17,10 +18,12 @@ def confirm_delete(parent: tk.Misc, name: str) -> bool:
     if len(name) > 100:
         name = f"{name[:100].rstrip()}…"
 
-    return messagebox.askyesno(
-        "Delete",
+    answer = Messagebox.yesno(
         f"Are you sure you want to delete {name}?",
-        default="no",
-        icon="warning",
+        "Delete",
         parent=parent,
+        buttons=["No", "Yes"],
+        default="No",
+        icon="exclamation-triangle",
     )
+    return answer == "Yes"
