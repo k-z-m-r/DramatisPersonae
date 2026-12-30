@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 import ttkbootstrap as ttk
 
 from dramatispersonae.logo import load_logo
-from dramatispersonae.style import LARGE, MEDIUM, SMALL
+from dramatispersonae.style import LARGE, MEDIUM, SMALL, TITLE_FONT
 
 
 class Landing(ttk.Frame):
@@ -24,7 +24,7 @@ class Landing(ttk.Frame):
         self._logo = load_logo(self.winfo_pixels("48p"))
         ttk.Label(content, image=self._logo).pack()
 
-        name = ttk.Label(content, text="DramatisPersonae", font="TkCaptionFont")
+        name = ttk.Label(content, text="DramatisPersonae", font=TITLE_FONT)
         name.pack(pady=(MEDIUM, 0))
 
         tagline = ttk.Label(

@@ -11,6 +11,7 @@ from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.series import SERIES
 from dramatispersonae.schemas.model import Model
 from dramatispersonae.schemas.page import Page
+from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
 
 # Each gets a button on the landing page, from top to bottom.
@@ -40,23 +41,30 @@ class App(ttk.App):
         apply_style(self)
         add_text_menu(self)
 
+        self._stores = [(model, Store()) for model in MODELS]
         self._page = ttk.Frame(self)
         self._show_landing()
 
     def _show_landing(self) -> None:
         """Show the landing page."""
         landing = Landing(self)
-        landing.show({model.title: partial(self._show_page, model) for model in MODELS})
+        landing.show(
+            {
+                model.title: partial(self._show_page, model, store)
+                for model, store in self._stores
+            }
+        )
         self._show(landing)
 
-    def _show_page(self, model: Model) -> None:
+    def _show_page(self, model: Model, store: Store) -> None:
         """Show the page for one model.
 
         Args:
             model: The model of its items.
+            store: Where the items are kept.
         """
         page = Page(self)
-        page.show(model, go_home=self._show_landing)
+        page.show(model, store, go_home=self._show_landing)
         self._show(page)
 
     def _show(self, page: ttk.Frame) -> None:

@@ -2,7 +2,6 @@
 
 from dramatispersonae.schemas.fields import Field
 from dramatispersonae.schemas.model import Model
-from dramatispersonae.store import Store
 
 SERIES = Model(
     title="Series",
@@ -10,5 +9,4 @@ SERIES = Model(
         Field("name", "Name", required=True),
         Field("description", "Description", multiline=True),
     ),
-    store=Store(),
 )

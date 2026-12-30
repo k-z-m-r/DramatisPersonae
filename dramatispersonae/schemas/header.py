@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.style import MEDIUM, SMALL
+from dramatispersonae.style import MEDIUM, SMALL, TITLE_FONT
 
 
 class Header(ttk.Frame):
@@ -35,5 +35,5 @@ class Header(ttk.Frame):
             button.pack(side="right", padx=(SMALL, 0))
 
         if title:
-            label = ttk.Label(self, text=title, font="TkCaptionFont")
+            label = ttk.Label(self, text=title, font=TITLE_FONT)
             label.pack(anchor="w", pady=(0, MEDIUM))

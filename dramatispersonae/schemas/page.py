@@ -11,20 +11,23 @@ from dramatispersonae.schemas.header import Header
 from dramatispersonae.schemas.info import Info
 from dramatispersonae.schemas.model import Model
 from dramatispersonae.schemas.table import Table
+from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
 
 
 class Page(ttk.Frame):
     """A table, info and form for one kind of item."""
 
-    def show(self, model: Model, go_home: Callable[[], None]) -> None:
+    def show(self, model: Model, store: Store, go_home: Callable[[], None]) -> None:
         """Show the table.
 
         Args:
             model: The model of the items to manage.
+            store: Where the items are kept.
             go_home: Called by the Home button.
         """
         self._model = model
+        self._store = store
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE))
         self._show_all()
@@ -42,9 +45,7 @@ class Page(ttk.Frame):
         header.pack(fill="x")
 
         table = Table(self)
-        table.show(
-            self._model.fields, self._model.store.list(), on_open=self._show_info
-        )
+        table.show(self._model.fields, self._store.list(), on_open=self._show_info)
         table.pack(expand=True, fill="both")
 
     def _show_info(self, item_id: int) -> None:
@@ -65,12 +66,12 @@ class Page(ttk.Frame):
         header.pack(fill="x")
 
         info = Info(self)
-        info.show(self._model.fields, self._model.store.get(item_id))
+        info.show(self._model.fields, self._store.get(item_id))
         info.pack(expand=True, fill="both")
 
     def _show_new(self) -> None:
         """Show an empty form that adds an item."""
-        self._show_form("New", {}, self._model.store.create, self._show_all)
+        self._show_form("New", {}, self._store.create, self._show_all)
 
     def _show_edit(self, item_id: int) -> None:
         """Show a form that changes an item.
@@ -80,8 +81,8 @@ class Page(ttk.Frame):
         """
         self._show_form(
             "Edit",
-            self._model.store.get(item_id),
-            partial(self._model.store.update, item_id),
+            self._store.get(item_id),
+            partial(self._store.update, item_id),
             partial(self._show_info, item_id),
         )
 
@@ -128,9 +129,9 @@ class Page(ttk.Frame):
         Args:
             item_id: The item's id.
         """
-        name = self._model.store.get(item_id)[self._model.fields[0].key]
+        name = self._model.get_name(self._store.get(item_id))
         if confirm_delete(self, name):
-            self._model.store.delete(item_id)
+            self._store.delete(item_id)
             self._show_all()
 
     def _clear(self) -> None:

@@ -1,16 +1,16 @@
 """The form for entering values."""
 
 from collections.abc import Callable, Mapping, Sequence
-from functools import partial
 
 import ttkbootstrap as ttk
 
 from dramatispersonae.schemas.fields import Field, find_errors
+from dramatispersonae.schemas.input import Input
 from dramatispersonae.style import SMALL
 
 
 class Form(ttk.Frame):
-    """A label, input and error for each field, with Save and Cancel."""
+    """An input for each field, with Save and Cancel."""
 
     def show(
         self,
@@ -28,27 +28,18 @@ class Form(ttk.Frame):
             on_cancel: Called by the Cancel button.
         """
         inputs = {}
-        error_labels = {}
-
         for field in fields:
-            name = ttk.Label(
-                self, text=field.label, bootstyle="secondary", font="TkHeadingFont"
-            )
-            name.pack(anchor="w")
-
-            inputs[field.key] = self._add_input(field, values.get(field.key, ""))
-
-            error = ttk.Label(self, bootstyle="danger", font="TkHeadingFont")
-            error.pack(anchor="w", pady=(0, SMALL))
-            error_labels[field.key] = error
+            inputs[field.key] = Input(self)
+            inputs[field.key].show(field, values.get(field.key, ""))
+            inputs[field.key].pack(fill="x")
 
         def save() -> None:
             """Hand over the values, or show what is wrong under each input."""
-            entered = {key: read().strip() for key, read in inputs.items()}
+            entered = {key: box.read() for key, box in inputs.items()}
             errors = find_errors(fields, entered)
 
-            for key, label in error_labels.items():
-                label.configure(text=errors.get(key, ""))
+            for key, box in inputs.items():
+                box.show_error(errors.get(key, ""))
 
             if not errors:
                 on_save(entered)
@@ -59,24 +50,3 @@ class Form(ttk.Frame):
         ):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))
-
-    def _add_input(self, field: Field, value: str) -> Callable[[], str]:
-        """Add the input for a field.
-
-        Args:
-            field: The field to ask for.
-            value: The text to start with.
-
-        Returns:
-            A function that reads the text in the input.
-        """
-        if field.multiline:
-            box = ttk.Text(self, width=64, height=6, wrap="word")
-            read = partial(box.get, "1.0", "end")
-        else:
-            box = ttk.Entry(self, width=64)
-            read = box.get
-
-        box.insert("end", value)
-        box.pack(fill="x", pady=(SMALL, 0))
-        return read

@@ -1,15 +1,24 @@
-"""What a page needs to know about the items it manages."""
+"""The description of a kind of item."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 from dramatispersonae.schemas.fields import Field
-from dramatispersonae.store import Store
 
 
 class Model(NamedTuple):
-    """One kind of item to manage. Its first field names the item."""
+    """One kind of item, whose first field is its name."""
 
     title: str
     fields: Sequence[Field]
-    store: Store
+
+    def get_name(self, values: Mapping[str, str]) -> str:
+        """Get the name of an item.
+
+        Args:
+            values: The item's values, by field key.
+
+        Returns:
+            The text of the item's first field.
+        """
+        return values[self.fields[0].key]

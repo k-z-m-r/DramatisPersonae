@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 import ttkbootstrap as ttk
 
 from dramatispersonae.schemas.fields import Field
-from dramatispersonae.style import SMALL
+from dramatispersonae.style import LABEL_FONT, SMALL, TITLE_FONT
 
 
 class Info(ttk.ScrolledText):
@@ -20,8 +20,8 @@ class Info(ttk.ScrolledText):
         """
         text = self.text
         muted = ttk.Style.get_instance().colors.secondary
-        text.tag_configure("title", font="TkCaptionFont", spacing1=SMALL)
-        text.tag_configure("label", font="TkHeadingFont", spacing1="18p", spacing3="3p")
+        text.tag_configure("title", font=TITLE_FONT, spacing1=SMALL)
+        text.tag_configure("label", font=LABEL_FONT, spacing1="18p", spacing3="3p")
         text.tag_configure("muted", foreground=muted)
 
         title, *rest = fields
