@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
 
 from dramatispersonae.errors import explain
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.style import LABEL_FONT, SMALL
 from dramatispersonae.widgets.input import Input
 
@@ -36,7 +37,7 @@ class Form(ttk.Frame):
         self._on_save = on_save
 
         self._inputs: dict[str, Input] = {}
-        for key in model.model_json_schema()["properties"]:
+        for key in parse_schema(model).fields:
             self._inputs[key] = Input(self)
             self._inputs[key].show(model, key, values.get(key, ""), choices.get(key))
             self._inputs[key].pack(fill="x")

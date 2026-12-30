@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
 
 from dramatispersonae.errors import explain
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.style import LABEL_FONT, SMALL
 from dramatispersonae.widgets.boxes import make_box
 from dramatispersonae.widgets.caption import Caption
@@ -33,12 +34,10 @@ class Input(ttk.Frame):
         self._model = model
         self._key = key
 
-        schema = model.model_json_schema()
-        field = schema["properties"][key]
+        field = parse_schema(model).fields[key]
 
         caption = Caption(self)
-        # The schema leaves out "required" when nothing is.
-        caption.show(field, key in schema.get("required", []))
+        caption.show(field)
         caption.pack(anchor="w")
 
         self._box = make_box(self, field, str(value), choices)

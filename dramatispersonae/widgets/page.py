@@ -7,6 +7,7 @@ from typing import Any
 import ttkbootstrap as ttk
 from pydantic import BaseModel
 
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
 from dramatispersonae.widgets.confirm import confirm_delete
@@ -31,7 +32,7 @@ class Page(ttk.Frame):
         """
         self._stores = stores
         self._store = stores[title]
-        self._schema = self._store.model.model_json_schema()
+        self._schema = parse_schema(self._store.model)
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE))
         self._show_table()
@@ -42,7 +43,7 @@ class Page(ttk.Frame):
 
         header = Header(self)
         header.show(
-            self._schema["title"],
+            self._schema.title,
             ("Home", self._go_home),
             ("New", self._show_form, "primary"),
         )
@@ -151,16 +152,11 @@ class Page(ttk.Frame):
         Returns:
             The names to choose from, by the field's name and the other item's id.
         """
-        choices = {}
-        for key, field in self._schema["properties"].items():
-            # An optional field has its reference one level down.
-            for kind in field.get("anyOf", [field]):
-                name = kind.get("$ref", "").removeprefix("#/$defs/")
-                title = self._schema.get("$defs", {}).get(name, {}).get("title")
-                if title in self._stores:
-                    choices[key] = self._stores[title].list_names()
-
-        return choices
+        return {
+            key: self._stores[field.reference].list_names()
+            for key, field in self._schema.fields.items()
+            if field.reference in self._stores
+        }
 
     def _describe(
         self, item: BaseModel, choices: Mapping[str, Mapping[int, str]]

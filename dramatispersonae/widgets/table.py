@@ -5,8 +5,8 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 import ttkbootstrap as ttk
-from pydantic.json_schema import JsonSchemaValue
 
+from dramatispersonae.schema import ModelSchema
 from dramatispersonae.style import SMALL
 from dramatispersonae.widgets.cells import Cells
 
@@ -16,22 +16,20 @@ class Table(ttk.Frame):
 
     def show(
         self,
-        schema: JsonSchemaValue,
+        schema: ModelSchema,
         rows: Mapping[int, Mapping[str, Any]],
         on_open: Callable[[int], None],
     ) -> None:
         """Lay out the table and its scrollbar.
 
         Args:
-            schema: The JSON schema of the items.
+            schema: The schema of the items' model.
             rows: The values of each item, by the item's id and the field's name.
             on_open: Called with the id of an item when its row is clicked.
         """
-        fields = schema["properties"]
-
         self._tree = tree = ttk.Treeview(
             self,
-            columns=list(fields),
+            columns=list(schema.fields),
             show="headings",
             selectmode="browse",
         )
@@ -41,8 +39,8 @@ class Table(ttk.Frame):
         scrollbar.pack(side="right", fill="y", padx=(SMALL, 0))
         tree.pack(expand=True, fill="both")
 
-        for key, field in fields.items():
-            tree.heading(key, text=field["title"], anchor="w")
+        for key, field in schema.fields.items():
+            tree.heading(key, text=field.title, anchor="w")
             # Columns grow to fill the table but never shrink to fit it, so start small.
             tree.column(key, width=1)
 

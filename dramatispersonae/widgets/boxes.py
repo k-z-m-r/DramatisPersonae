@@ -4,7 +4,8 @@ import tkinter as tk
 from collections.abc import Mapping
 
 import ttkbootstrap as ttk
-from pydantic.json_schema import JsonSchemaValue
+
+from dramatispersonae.schema import FieldSchema
 
 # How many characters fit on a line. A field that can hold more gets several lines.
 WIDTH = 64
@@ -85,7 +86,7 @@ class DropdownBox(ttk.Combobox):
 
 def make_box(
     parent: tk.Misc,
-    field: JsonSchemaValue,
+    field: FieldSchema,
     value: str,
     choices: Mapping[int, str] | None,
 ) -> TextBox | TextareaBox | DropdownBox:
@@ -93,7 +94,7 @@ def make_box(
 
     Args:
         parent: The widget to put it in.
-        field: The JSON schema of the field.
+        field: The schema of the field.
         value: The value to start with.
         choices: The names to choose from, by id, if the field refers to an item.
 
@@ -105,7 +106,7 @@ def make_box(
         dropdown.show(value, choices)
         return dropdown
 
-    kind = TextareaBox if field.get("maxLength", 0) > WIDTH else TextBox
+    kind = TextareaBox if (field.max_length or 0) > WIDTH else TextBox
     box = kind(parent, width=WIDTH)
     box.show(value)
     return box

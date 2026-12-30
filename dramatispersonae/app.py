@@ -10,6 +10,7 @@ from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.series import Series
+from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
 from dramatispersonae.widgets.page import Page
@@ -43,9 +44,7 @@ class App(ttk.App):
         apply_style(self)
         add_text_menu(self)
 
-        self._stores = {
-            model.model_json_schema()["title"]: Store(model) for model in MODELS
-        }
+        self._stores = {parse_schema(model).title: Store(model) for model in MODELS}
 
         # Stands in until the landing page replaces it.
         self._page = ttk.Frame(self)
