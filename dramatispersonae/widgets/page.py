@@ -82,22 +82,11 @@ class Page(ttk.Frame):
             title = "New"
             # A new item starts with only its defaults.
             item = self._store.model.model_construct()
-            save = self._store.create
             go_back = self._show_table
         else:
             title = "Edit"
             item = self._store.get(item_id)
-            save = partial(self._store.update, item_id)
             go_back = partial(self._show_info, item_id)
-
-        def save_and_go_back(entered: dict[str, str]) -> None:
-            """Check the item with Pydantic, save it, then leave the form.
-
-            Args:
-                entered: What was entered, by the field's name.
-            """
-            save(self._store.model.model_validate(entered))
-            go_back()
 
         self._clear()
 
@@ -111,8 +100,24 @@ class Page(ttk.Frame):
 
         form = Form(scroller)
         values = item.model_dump(mode="json", exclude_none=True)
-        form.show(self._schema, values, save_and_go_back, go_back)
+        form.show(self._store.model, values, partial(self._save, item_id), go_back)
         form.pack(anchor="w")
+
+    def _save(self, item_id: int | None, entered: dict[str, str]) -> None:
+        """Check an item with Pydantic, save it, then leave the form.
+
+        Args:
+            item_id: The id of the item to change, or `None` to add one.
+            entered: What was entered, by the field's name.
+        """
+        item = self._store.model.model_validate(entered)
+
+        if item_id is None:
+            self._store.create(item)
+            self._show_table()
+        else:
+            self._store.update(item_id, item)
+            self._show_info(item_id)
 
     def _delete(self, item_id: int) -> None:
         """Delete an item if the user confirms it, then show the rest.
