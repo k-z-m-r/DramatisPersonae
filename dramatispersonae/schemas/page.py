@@ -5,8 +5,9 @@ from collections.abc import Callable, Sequence
 import ttkbootstrap as ttk
 
 from dramatispersonae.confirm import confirm_delete
-from dramatispersonae.schemas.fields import Field, Info
+from dramatispersonae.schemas.fields import Field
 from dramatispersonae.schemas.form import Form
+from dramatispersonae.schemas.info import Info
 from dramatispersonae.schemas.table import Table
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE, MEDIUM, SMALL
@@ -46,8 +47,8 @@ class Page(ttk.Frame):
             ("Edit", lambda: self._show_edit(item_id)),
         )
 
-        info = Info(self, fields=self.fields)
-        info.show(self.store.get(item_id))
+        info = Info(self)
+        info.show(self.fields, self.store.get(item_id))
         info.pack(expand=True, fill="both")
 
     def _show_new(self) -> None:
