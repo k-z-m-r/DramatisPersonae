@@ -1,6 +1,6 @@
 """The wording of validation errors."""
 
-from pydantic_core import ErrorDetails
+from pydantic import ValidationError
 
 # Any other type of error keeps Pydantic's own wording.
 MESSAGES = {
@@ -11,14 +11,19 @@ MESSAGES = {
 }
 
 
-def explain(error: ErrorDetails) -> str:
-    """Put one of Pydantic's errors in friendlier words.
+def explain(invalid: ValidationError) -> dict[str, str]:
+    """Put what Pydantic found wrong in friendlier words.
 
     Args:
-        error: The error.
+        invalid: What Pydantic raised.
 
     Returns:
-        The message to show.
+        A message for each field, by its name, or by "" if it is about no single field.
     """
-    message = MESSAGES.get(error["type"], "{msg}")
-    return message.format(msg=error["msg"], **error.get("ctx", {}))
+    messages = {}
+    for error in invalid.errors():
+        key = str(error["loc"][0]) if error["loc"] else ""
+        message = MESSAGES.get(error["type"], "{msg}")
+        messages[key] = message.format(msg=error["msg"], **error.get("ctx", {}))
+
+    return messages

@@ -51,11 +51,6 @@ class Form(ttk.Frame):
 
     def _save(self) -> None:
         """Hand over what was entered, or show what is wrong with it."""
-        # Clear the errors from the last try.
-        self._error.configure(text="")
-        for entry in self._inputs.values():
-            entry.show_error("")
-
         # Leave out empty inputs, so that Pydantic fills in their defaults.
         texts = {key: entry.read() for key, entry in self._inputs.items()}
         entered = {key: text for key, text in texts.items() if text}
@@ -63,8 +58,7 @@ class Form(ttk.Frame):
         try:
             self._on_save(entered)
         except ValidationError as invalid:
-            for error in invalid.errors():
-                if error["loc"]:
-                    self._inputs[str(error["loc"][0])].show_error(explain(error))
-                else:
-                    self._error.configure(text=explain(error))
+            messages = explain(invalid)
+            self._error.configure(text=messages.get("", ""))
+            for key, entry in self._inputs.items():
+                entry.show_error(messages.get(key, ""))

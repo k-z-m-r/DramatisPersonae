@@ -1,5 +1,7 @@
 """The input for one field."""
 
+import tkinter as tk
+
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
 
@@ -32,7 +34,8 @@ class Input(ttk.Frame):
         caption.pack(anchor="w")
 
         self._box = make_box(self, field)
-        self._box.show(str(value), self._accept)
+        self._box.show(str(value))
+        self._box.bind("<FocusOut>", self._check)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
@@ -44,7 +47,7 @@ class Input(ttk.Frame):
         Returns:
             The text, without any space around it.
         """
-        return self._box.read().strip()
+        return self._box.read()
 
     def show_error(self, message: str) -> None:
         """Show an error below the box.
@@ -54,24 +57,14 @@ class Input(ttk.Frame):
         """
         self._error.configure(text=message)
 
-    def _accept(self, text: str) -> bool:
-        """Accept a change unless the model says it makes the text too long.
-
-        Args:
-            text: The text after the change.
-
-        Returns:
-            Whether to keep the change.
-        """
-        self.show_error("")
+    def _check(self, _: tk.Event) -> None:
+        """Show what the model finds wrong with what was entered, if anything."""
+        text = self.read()
 
         try:
-            self._model.model_validate({self._key: text})
+            self._model.model_validate({self._key: text} if text else {})
         except ValidationError as invalid:
-            for error in invalid.errors():
-                # Typing more can still fix any other error, so those wait until Save.
-                if error["loc"] == (self._key,) and error["type"] == "string_too_long":
-                    self.show_error(explain(error))
-                    return False
-
-        return True
+            # The other fields are missing here, so only look at this one.
+            self.show_error(explain(invalid).get(self._key, ""))
+        else:
+            self.show_error("")
