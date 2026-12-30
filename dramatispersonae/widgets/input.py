@@ -13,7 +13,7 @@ class Input(ttk.Frame):
     """A box that refuses what its field doesn't allow, and says why below."""
 
     def show(self, field: JsonSchemaValue, required: bool, value: object) -> None:
-        """Lay out the label, box, help and error.
+        """Lay out the label, hint, box and error.
 
         Args:
             field: The JSON schema of the field to ask for.
@@ -23,9 +23,23 @@ class Input(ttk.Frame):
         self._field = field
         self._required = required
 
-        title = f"{field['title']} *" if required else field["title"]
-        label = ttk.Label(self, text=title, bootstyle="secondary", font=LABEL_FONT)
-        label.pack(anchor="w")
+        top = ttk.Frame(self)
+        top.pack(anchor="w")
+
+        label = ttk.Label(
+            top, text=field["title"], bootstyle="secondary", font=LABEL_FONT
+        )
+        label.pack(side="left")
+
+        if required:
+            star = ttk.Label(top, text="*", bootstyle="danger", font=LABEL_FONT)
+            star.pack(side="left")
+
+        if hint := field.get("description"):
+            icon = ttk.Label(top, bootstyle="secondary")
+            ttk.apply_icon(icon, "info-circle", size=12)
+            icon.pack(side="left", padx=(SMALL, 0))
+            ttk.ToolTip(icon, text=hint, bootstyle="inverse secondary")
 
         text = str(value)
         # Saved text can be longer than a limit that was lowered since, and has to fit
@@ -34,12 +48,6 @@ class Input(ttk.Frame):
         self._box = make_box(self, field)
         self._box.show(text, self._fits)
         self._box.pack(fill="x", pady=(SMALL, 0))
-
-        if help_text := field.get("description"):
-            label = ttk.Label(
-                self, text=help_text, bootstyle="secondary", font=LABEL_FONT
-            )
-            label.pack(anchor="w")
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
