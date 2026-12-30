@@ -4,9 +4,9 @@ from collections.abc import Callable, Mapping, Sequence
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.schemas.fields import Field, find_errors
-from dramatispersonae.schemas.input import Input
 from dramatispersonae.style import SMALL
+from dramatispersonae.widgets.fields import Field, find_errors
+from dramatispersonae.widgets.input import Input
 
 
 class Form(ttk.Frame):

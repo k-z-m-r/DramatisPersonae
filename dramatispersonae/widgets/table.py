@@ -5,9 +5,9 @@ from collections.abc import Callable, Mapping, Sequence
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.schemas.cells import Cells
-from dramatispersonae.schemas.fields import Field
 from dramatispersonae.style import SMALL
+from dramatispersonae.widgets.cells import Cells
+from dramatispersonae.widgets.fields import Field
 
 
 class Table(ttk.Frame):

@@ -1,7 +1,7 @@
 """The model for series."""
 
-from dramatispersonae.schemas.fields import Field
-from dramatispersonae.schemas.model import Model
+from dramatispersonae.widgets.fields import Field
+from dramatispersonae.widgets.model import Model
 
 SERIES = Model(
     title="Series",

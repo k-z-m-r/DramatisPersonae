@@ -4,8 +4,8 @@ from functools import partial
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.schemas.fields import Field
 from dramatispersonae.style import LABEL_FONT, SMALL
+from dramatispersonae.widgets.fields import Field
 
 
 class Input(ttk.Frame):

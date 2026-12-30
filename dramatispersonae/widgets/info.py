@@ -4,8 +4,8 @@ from collections.abc import Mapping, Sequence
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.schemas.fields import Field
 from dramatispersonae.style import LABEL_FONT, SMALL, TITLE_FONT
+from dramatispersonae.widgets.fields import Field
 
 
 class Info(ttk.ScrolledText):

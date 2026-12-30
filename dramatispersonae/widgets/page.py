@@ -6,13 +6,13 @@ from functools import partial
 import ttkbootstrap as ttk
 
 from dramatispersonae.confirm import confirm_delete
-from dramatispersonae.schemas.form import Form
-from dramatispersonae.schemas.header import Header
-from dramatispersonae.schemas.info import Info
-from dramatispersonae.schemas.model import Model
-from dramatispersonae.schemas.table import Table
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
+from dramatispersonae.widgets.form import Form
+from dramatispersonae.widgets.header import Header
+from dramatispersonae.widgets.info import Info
+from dramatispersonae.widgets.model import Model
+from dramatispersonae.widgets.table import Table
 
 
 class Page(ttk.Frame):

@@ -9,10 +9,10 @@ from dramatispersonae.frames.landing import Landing
 from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.series import SERIES
-from dramatispersonae.schemas.model import Model
-from dramatispersonae.schemas.page import Page
 from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
+from dramatispersonae.widgets.model import Model
+from dramatispersonae.widgets.page import Page
 
 # Each gets a button on the landing page, from top to bottom.
 MODELS = (SERIES,)

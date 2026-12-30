@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
-from dramatispersonae.schemas.fields import Field
+from dramatispersonae.widgets.fields import Field
 
 
 class Model(NamedTuple):
