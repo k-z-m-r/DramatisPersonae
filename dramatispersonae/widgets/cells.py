@@ -4,6 +4,7 @@ import tkinter as tk
 from bisect import bisect_right
 from collections.abc import Mapping
 from tkinter import font as tkfont
+from typing import Any
 
 import ttkbootstrap as ttk
 
@@ -12,13 +13,13 @@ class Cells:
     """Text that is cut to fit its cells, and shown in full on hover."""
 
     def __init__(
-        self, tree: ttk.Treeview, rows: Mapping[int, Mapping[str, str]]
+        self, tree: ttk.Treeview, rows: Mapping[int, Mapping[str, Any]]
     ) -> None:
-        """Fill in the cells now, and again whenever the table changes size.
+        """Fill in the cells when the table appears, and whenever it changes size.
 
         Args:
             tree: The table, which already has its rows and columns.
-            rows: The full text of each row's columns, by the row's id.
+            rows: The values in each row, by the row's id and the column's.
         """
         self._tree = tree
         self._rows = rows
@@ -34,16 +35,18 @@ class Cells:
             delay=500,
             wraplength=tree.winfo_pixels("360p"),
         )
-        for event in ("<Enter>", "<Motion>"):
-            tree.bind(event, self._hover, add=True)
-        for event in (
+        for sequence in ("<Enter>", "<Motion>"):
+            tree.bind(sequence, self._hover, add=True)
+
+        # Hide it once the text may no longer be under the mouse.
+        for sequence in (
             "<Button-1>",
             "<Key>",
             "<MouseWheel>",
             "<TouchpadScroll>",
             "<Unmap>",  # The window was minimized.
         ):
-            tree.bind(event, self._tip.leave, add=True)
+            tree.bind(sequence, self._tip.leave, add=True)
 
     def _fit(self) -> None:
         """Cut the text of every cell to the width of its column."""
@@ -56,7 +59,8 @@ class Cells:
             # Tk pads each side of a cell by 3 points.
             width = self._tree.column(key, "width") - self._tree.winfo_pixels("6p")
             for row_id, values in self._rows.items():
-                line = " ".join(values[key].split())
+                # A cell only has room for one line.
+                line = " ".join(str(values.get(key, "")).split())
                 self._tree.set(row_id, key, _shorten(line, font, width))
 
     def _hover(self, event: tk.Event) -> None:

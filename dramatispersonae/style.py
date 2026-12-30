@@ -5,7 +5,7 @@ import ttkbootstrap as ttk
 # Spacing is in points, so it grows with the display's scaling.
 SMALL, MEDIUM, LARGE = "6p", "12p", "24p"
 
-# Tk has a font for each of these, which `_set_fonts` gives our sizes.
+# Tk has a font for each of these, which `apply_style` gives our sizes.
 TITLE_FONT, LABEL_FONT = "TkCaptionFont", "TkHeadingFont"
 
 
@@ -15,26 +15,14 @@ def apply_style(window: ttk.App) -> None:
     Args:
         window: The app's main window.
     """
-    _set_fonts()
-    _set_theme(window)
-    _style_tables(window)
-
-
-def _set_fonts() -> None:
-    """Use one font everywhere, in three sizes."""
+    # One font everywhere, in three sizes.
     ttk.Fonts.set_global_family("Segoe UI")
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
         ttk.Fonts.configure(name, size=11)
     ttk.Fonts.configure(LABEL_FONT, size=10, weight="normal")
     ttk.Fonts.configure(TITLE_FONT, size=24, weight="bold")
 
-
-def _set_theme(window: ttk.App) -> None:
-    """Set the colors.
-
-    Args:
-        window: The app's main window.
-    """
+    # The rest of the palette is worked out from these colors.
     ttk.Theme(
         name="book",
         primary="#3c7d5a",
@@ -45,6 +33,8 @@ def _set_theme(window: ttk.App) -> None:
         light={"background": "#ffffff", "foreground": "#17211c"},
     ).register()
     window.style.theme_use("book-light")
+
+    _style_tables(window)
 
 
 def _style_tables(window: ttk.App) -> None:

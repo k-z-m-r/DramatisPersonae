@@ -1,12 +1,20 @@
 """The model for series."""
 
-from dramatispersonae.schemas.fields import Field
-from dramatispersonae.schemas.model import Model
+from pydantic import BaseModel, Field
 
-SERIES = Model(
-    title="Series",
-    fields=(
-        Field("name", "Name", required=True),
-        Field("description", "Description", multiline=True),
-    ),
-)
+
+class Series(BaseModel):
+    """A book series."""
+
+    name: str = Field(
+        title="Name",
+        description="What the series is called.",
+        min_length=1,
+        max_length=63,
+    )
+    description: str = Field(
+        default="",
+        title="Description",
+        description="What the series is about.",
+        max_length=511,
+    )

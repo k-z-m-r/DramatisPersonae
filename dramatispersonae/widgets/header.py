@@ -30,6 +30,7 @@ class Header(ttk.Frame):
         button = ttk.Button(bar, text=f"‹  {text}", command=command, bootstyle="link")
         button.pack(side="left")
 
+        # The first one packed ends up furthest right.
         for text, command, style in reversed(buttons):
             button = ttk.Button(bar, text=text, command=command, bootstyle=style)
             button.pack(side="right", padx=(SMALL, 0))
