@@ -1,13 +1,14 @@
 """The table of items."""
 
 import tkinter as tk
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import ttkbootstrap as ttk
+from pydantic.json_schema import JsonSchemaValue
 
 from dramatispersonae.style import SMALL
 from dramatispersonae.widgets.cells import Cells
-from dramatispersonae.widgets.fields import Field
 
 
 class Table(ttk.Frame):
@@ -15,20 +16,22 @@ class Table(ttk.Frame):
 
     def show(
         self,
-        fields: Sequence[Field],
-        rows: Mapping[int, Mapping[str, str]],
+        schema: JsonSchemaValue,
+        rows: Mapping[int, Mapping[str, Any]],
         on_open: Callable[[int], None],
     ) -> None:
         """Lay out the table and its scrollbar.
 
         Args:
-            fields: The fields to show, from left to right.
-            rows: The full text of each row's fields, by the row's id.
-            on_open: Called with the id of a row when it is clicked.
+            schema: The JSON schema of the items.
+            rows: The values of each item, by the item's id and the field's name.
+            on_open: Called with the id of an item when its row is clicked.
         """
+        fields = schema["properties"]
+
         self._tree = tree = ttk.Treeview(
             self,
-            columns=[field.key for field in fields],
+            columns=list(fields),
             show="headings",
             selectmode="browse",
         )
@@ -38,20 +41,28 @@ class Table(ttk.Frame):
         scrollbar.pack(side="right", fill="y", padx=(SMALL, 0))
         tree.pack(expand=True, fill="both")
 
-        width = self.winfo_pixels("165p")
-        for field in fields:
-            tree.heading(field.key, text=field.label, anchor="w")
-            # Long text gets the space that is left.
-            tree.column(field.key, width=width, stretch=field.multiline)
+        for key, field in fields.items():
+            tree.heading(key, text=field["title"], anchor="w")
+        # The first column names the item, and the others share the space that is left.
+        tree.column("#1", width=self.winfo_pixels("165p"), stretch=False)
 
-        for row_id in rows:
-            tree.insert("", "end", iid=row_id)
+        for item_id in rows:
+            tree.insert("", "end", iid=item_id)
 
         Cells(tree, rows)
 
-        # Tk has no option to stop columns being resized by dragging their edges.
-        for event in ("<Motion>", "<Button-1>"):
-            tree.bind(event, self._ignore_edges, add=True)
+        # Tk has no option to stop columns being resized by dragging their edges, so
+        # keep it from handling the mouse there.
+        for name in ("<Motion>", "<Button-1>"):
+            tree.bind(
+                name,
+                lambda event: (
+                    "break"
+                    if tree.identify_region(event.x, event.y) == "separator"
+                    else None
+                ),
+                add=True,
+            )
 
         tree.bind("<ButtonRelease-1>", lambda event: self._click(event, on_open))
 
@@ -74,15 +85,3 @@ class Table(ttk.Frame):
             return "break"
 
         return None
-
-    def _ignore_edges(self, event: tk.Event) -> str | None:
-        """Keep Tk from handling the mouse on the edge of a column.
-
-        Args:
-            event: The mouse movement or click.
-
-        Returns:
-            "break" to stop Tk from handling the event, or `None`.
-        """
-        on_edge = self._tree.identify_region(event.x, event.y) == "separator"
-        return "break" if on_edge else None

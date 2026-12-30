@@ -1,11 +1,13 @@
 """The form for entering values."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import ttkbootstrap as ttk
+from pydantic import ValidationError
+from pydantic.json_schema import JsonSchemaValue
 
 from dramatispersonae.style import SMALL
-from dramatispersonae.widgets.fields import Field, find_errors
 from dramatispersonae.widgets.input import Input
 
 
@@ -14,35 +16,42 @@ class Form(ttk.Frame):
 
     def show(
         self,
-        fields: Sequence[Field],
-        values: Mapping[str, str],
+        schema: JsonSchemaValue,
+        values: Mapping[str, Any],
         on_save: Callable[[dict[str, str]], None],
         on_cancel: Callable[[], None],
     ) -> None:
-        """Lay out the fields and buttons.
+        """Lay out the inputs and buttons.
 
         Args:
-            fields: The fields to ask for, from top to bottom.
-            values: The text to start with, by field key.
-            on_save: Called with the text of each field, once nothing is wrong.
+            schema: The JSON schema of the item to fill in.
+            values: The values to start with, by the field's name.
+            on_save: Called with what was entered, once the form finds nothing wrong. It
+                can still refuse with a `ValidationError`.
             on_cancel: Called by the Cancel button.
         """
-        inputs = {}
-        for field in fields:
-            inputs[field.key] = Input(self)
-            inputs[field.key].show(field, values.get(field.key, ""))
-            inputs[field.key].pack(fill="x")
+        # The schema leaves this out when nothing is required.
+        required = schema.get("required", [])
+        inputs: dict[str, Input] = {}
+        for key, field in schema["properties"].items():
+            inputs[key] = Input(self)
+            inputs[key].show(field, key in required, values.get(key, ""))
+            inputs[key].pack(fill="x")
 
         def save() -> None:
-            """Hand over the values, or show what is wrong under each input."""
-            entered = {key: box.read() for key, box in inputs.items()}
-            errors = find_errors(fields, entered)
+            """Hand over what was entered, or show what is wrong under each input."""
+            # Check every input first, so that all the errors show at once.
+            checks = [box.check() for box in inputs.values()]
+            if not all(checks):
+                return
 
-            for key, box in inputs.items():
-                box.show_error(errors.get(key, ""))
-
-            if not errors:
+            # Without the empty inputs, their fields get their defaults.
+            entered = {key: text for key, box in inputs.items() if (text := box.read())}
+            try:
                 on_save(entered)
+            except ValidationError as error:
+                for problem in error.errors():
+                    inputs[str(problem["loc"][0])].show_error(problem["msg"])
 
         for text, command, style in (
             ("Save", save, "primary"),

@@ -1,6 +1,6 @@
 """The page that manages one kind of item."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from functools import partial
 
 import ttkbootstrap as ttk
@@ -11,23 +11,21 @@ from dramatispersonae.style import LARGE
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.header import Header
 from dramatispersonae.widgets.info import Info
-from dramatispersonae.widgets.model import Model
 from dramatispersonae.widgets.table import Table
 
 
 class Page(ttk.Frame):
     """A table, info and form for one kind of item."""
 
-    def show(self, model: Model, store: Store, go_home: Callable[[], None]) -> None:
+    def show(self, store: Store, go_home: Callable[[], None]) -> None:
         """Show the table.
 
         Args:
-            model: The model of the items to manage.
             store: Where the items are kept.
             go_home: Called by the Home button.
         """
-        self._model = model
         self._store = store
+        self._schema = store.model.model_json_schema()
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE))
         self._show_all()
@@ -35,17 +33,19 @@ class Page(ttk.Frame):
     def _show_all(self) -> None:
         """Show every item in a table."""
         self._clear()
-
         header = Header(self)
         header.show(
-            self._model.title,
+            self._schema["title"],
             ("Home", self._go_home),
-            ("New", self._show_new, "primary"),
+            ("New", self._show_form, "primary"),
         )
         header.pack(fill="x")
-
         table = Table(self)
-        table.show(self._model.fields, self._store.list(), on_open=self._show_info)
+        rows = {
+            key: item.model_dump(exclude_none=True)
+            for key, item in self._store.list().items()
+        }
+        table.show(self._schema, rows, on_open=self._show_info)
         table.pack(expand=True, fill="both")
 
     def _show_info(self, item_id: int) -> None:
@@ -55,72 +55,51 @@ class Page(ttk.Frame):
             item_id: The item's id.
         """
         self._clear()
-
         header = Header(self)
         header.show(
             "",
             ("Back", self._show_all),
             ("Delete", partial(self._delete, item_id), "danger"),
-            ("Edit", partial(self._show_edit, item_id), "primary"),
+            ("Edit", partial(self._show_form, item_id), "primary"),
         )
         header.pack(fill="x")
-
         info = Info(self)
-        info.show(self._model.fields, self._store.get(item_id))
+        item = self._store.get(item_id)
+        info.show(self._schema, item.model_dump(exclude_none=True))
         info.pack(expand=True, fill="both")
 
-    def _show_new(self) -> None:
-        """Show an empty form that adds an item."""
-        self._show_form("New", {}, self._store.create, self._show_all)
-
-    def _show_edit(self, item_id: int) -> None:
-        """Show a form that changes an item.
+    def _show_form(self, item_id: int | None = None) -> None:
+        """Show a form that adds or changes an item.
 
         Args:
-            item_id: The item's id.
+            item_id: The id of the item to change, or `None` to add one.
         """
-        self._show_form(
-            "Edit",
-            self._store.get(item_id),
-            partial(self._store.update, item_id),
-            partial(self._show_info, item_id),
-        )
-
-    def _show_form(
-        self,
-        title: str,
-        values: Mapping[str, str],
-        save: Callable[[dict[str, str]], None],
-        go_back: Callable[[], None],
-    ) -> None:
-        """Show a form that goes back once it is saved or cancelled.
-
-        Args:
-            title: The title above the form.
-            values: The text to start with, by field key.
-            save: Called with the text of each field when it is saved.
-            go_back: Called to leave the form.
-        """
+        if item_id is None:
+            # A new item starts with only its defaults.
+            title, item = "New", self._store.model.model_construct()
+            save, go_back = self._store.create, self._show_all
+        else:
+            title, item = "Edit", self._store.get(item_id)
+            save = partial(self._store.update, item_id)
+            go_back = partial(self._show_info, item_id)
 
         def save_and_go_back(entered: dict[str, str]) -> None:
-            """Save the form, then leave it.
+            """Check the item with Pydantic, save it, then leave the form.
 
             Args:
-                entered: The text of each field, by its key.
+                entered: What was entered, by the field's name.
             """
-            save(entered)
+            save(self._store.model.model_validate(entered))
             go_back()
 
         self._clear()
-
         header = Header(self)
         header.show(title, ("Back", go_back))
         header.pack(fill="x")
 
         form = Form(self)
-        form.show(
-            self._model.fields, values, on_save=save_and_go_back, on_cancel=go_back
-        )
+        values = item.model_dump(exclude_none=True)
+        form.show(self._schema, values, save_and_go_back, go_back)
         form.pack(anchor="w")
 
     def _delete(self, item_id: int) -> None:
@@ -129,7 +108,7 @@ class Page(ttk.Frame):
         Args:
             item_id: The item's id.
         """
-        name = self._model.get_name(self._store.get(item_id))
+        _, name = next(iter(self._store.get(item_id)))
         if confirm_delete(self, name):
             self._store.delete(item_id)
             self._show_all()

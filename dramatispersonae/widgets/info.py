@@ -1,22 +1,23 @@
 """The full text of one item."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
+from typing import Any
 
 import ttkbootstrap as ttk
+from pydantic.json_schema import JsonSchemaValue
 
 from dramatispersonae.style import LABEL_FONT, SMALL, TITLE_FONT
-from dramatispersonae.widgets.fields import Field
 
 
 class Info(ttk.ScrolledText):
     """The full text of each field, which scrolls if it is long."""
 
-    def show(self, fields: Sequence[Field], values: Mapping[str, str]) -> None:
+    def show(self, schema: JsonSchemaValue, values: Mapping[str, Any]) -> None:
         """Show an item, with its first field as the title.
 
         Args:
-            fields: The fields to show, from top to bottom.
-            values: The text of each field, by its key.
+            schema: The JSON schema of the item.
+            values: The item's values, by the field's name.
         """
         text = self.text
         muted = ttk.Style.get_instance().colors.secondary
@@ -24,14 +25,14 @@ class Info(ttk.ScrolledText):
         text.tag_configure("label", font=LABEL_FONT, spacing1="18p", spacing3="3p")
         text.tag_configure("muted", foreground=muted)
 
-        title, *rest = fields
-        text.insert("end", values[title.key], "title")
+        (name, _), *rest = schema["properties"].items()
+        text.insert("end", values[name], "title")
 
-        for field in rest:
-            text.insert("end", f"\n{field.label}\n", ("label", "muted"))
-            if values[field.key]:
-                text.insert("end", values[field.key])
+        for key, field in rest:
+            text.insert("end", f"\n{field['title']}\n", ("label", "muted"))
+            if value := str(values.get(key, "")):
+                text.insert("end", value)
             else:
-                text.insert("end", f"No {field.label.lower()}.", "muted")
+                text.insert("end", f"No {field['title'].lower()}.", "muted")
 
         text.configure(state="disabled", wrap="word")

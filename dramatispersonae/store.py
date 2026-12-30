@@ -2,50 +2,57 @@
 
 from itertools import count
 
+from pydantic import BaseModel
+
 
 class Store:
-    """The values of every item of one kind, by id."""
+    """Every item of one model, by id."""
 
-    def __init__(self) -> None:
-        """Start empty."""
-        self._items: dict[int, dict[str, str]] = {}
+    def __init__(self, model: type[BaseModel]) -> None:
+        """Start empty.
+
+        Args:
+            model: The model of the items.
+        """
+        self.model = model
+        self._items: dict[int, BaseModel] = {}
         self._ids = count(1)
 
-    def list(self) -> dict[int, dict[str, str]]:
+    def list(self) -> dict[int, BaseModel]:
         """List every item.
 
         Returns:
-            A copy of each item's values, by its id.
+            A copy of each item, by its id.
         """
-        return {item_id: dict(values) for item_id, values in self._items.items()}
+        return {item_id: item.model_copy() for item_id, item in self._items.items()}
 
-    def get(self, item_id: int) -> dict[str, str]:
+    def get(self, item_id: int) -> BaseModel:
         """Get one item.
 
         Args:
             item_id: The item's id.
 
         Returns:
-            A copy of the item's values.
+            A copy of the item.
         """
-        return dict(self._items[item_id])
+        return self._items[item_id].model_copy()
 
-    def create(self, values: dict[str, str]) -> None:
+    def create(self, item: BaseModel) -> None:
         """Add an item.
 
         Args:
-            values: The item's values.
+            item: The new item.
         """
-        self._items[next(self._ids)] = dict(values)
+        self._items[next(self._ids)] = item
 
-    def update(self, item_id: int, values: dict[str, str]) -> None:
-        """Replace an item's values.
+    def update(self, item_id: int, item: BaseModel) -> None:
+        """Replace an item.
 
         Args:
             item_id: The item's id.
-            values: The item's new values.
+            item: What replaces it.
         """
-        self._items[item_id] = dict(values)
+        self._items[item_id] = item
 
     def delete(self, item_id: int) -> None:
         """Delete an item.

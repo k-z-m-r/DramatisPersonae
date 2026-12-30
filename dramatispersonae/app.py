@@ -8,14 +8,13 @@ import ttkbootstrap as ttk
 from dramatispersonae.frames.landing import Landing
 from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
-from dramatispersonae.models.series import SERIES
+from dramatispersonae.models.series import Series
 from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
-from dramatispersonae.widgets.model import Model
 from dramatispersonae.widgets.page import Page
 
 # Each gets a button on the landing page, from top to bottom.
-MODELS = (SERIES,)
+MODELS = (Series,)
 
 
 class App(ttk.App):
@@ -41,7 +40,7 @@ class App(ttk.App):
         apply_style(self)
         add_text_menu(self)
 
-        self._stores = [(model, Store()) for model in MODELS]
+        self._stores = [Store(model) for model in MODELS]
         self._page = ttk.Frame(self)
         self._show_landing()
 
@@ -50,21 +49,22 @@ class App(ttk.App):
         landing = Landing(self)
         landing.show(
             {
-                model.title: partial(self._show_page, model, store)
-                for model, store in self._stores
+                store.model.model_json_schema()["title"]: partial(
+                    self._show_page, store
+                )
+                for store in self._stores
             }
         )
         self._show(landing)
 
-    def _show_page(self, model: Model, store: Store) -> None:
-        """Show the page for one model.
+    def _show_page(self, store: Store) -> None:
+        """Show the page for one kind of item.
 
         Args:
-            model: The model of its items.
             store: Where the items are kept.
         """
         page = Page(self)
-        page.show(model, store, go_home=self._show_landing)
+        page.show(store, go_home=self._show_landing)
         self._show(page)
 
     def _show(self, page: ttk.Frame) -> None:
