@@ -1,6 +1,5 @@
 """The main window."""
 
-import tkinter as tk
 from typing import Any, override
 
 import ttkbootstrap as ttk
@@ -13,7 +12,7 @@ from dramatispersonae.style import apply_style
 
 
 class App(ttk.App):
-    """The main window."""
+    """The main window, which shows one page at a time."""
 
     @override
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -35,19 +34,23 @@ class App(ttk.App):
         apply_style(self)
         add_text_menu(self)
 
-        self._landing = Landing(self)
-        self._landing.bind("<<OpenSeries>>", self._show_series)
-        self._landing.pack(expand=True)
+        self._page = ttk.Frame(self)
+        self._show_landing()
 
-        self._series = Series(self)
-        self._series.bind("<<GoHome>>", self._show_landing)
+    def _show_landing(self) -> None:
+        """Show the landing page."""
+        page = Landing(self)
+        page.add_button("Series", self._show_series)
+        self._show(page)
 
-    def _show_landing(self, _event: tk.Event) -> None:
-        """Swap the series page for the landing page."""
-        self._series.pack_forget()
-        self._landing.pack(expand=True)
+    def _show_series(self) -> None:
+        """Show the series page."""
+        page = Series(self)
+        page.show(go_home=self._show_landing)
+        self._show(page)
 
-    def _show_series(self, _event: tk.Event) -> None:
-        """Swap the landing page for the series page."""
-        self._landing.pack_forget()
-        self._series.pack(expand=True, fill="both", padx=16, pady=16)
+    def _show(self, page: ttk.Frame) -> None:
+        """Replace the page in the window."""
+        self._page.destroy()
+        self._page = page
+        page.pack(expand=True, fill="both")

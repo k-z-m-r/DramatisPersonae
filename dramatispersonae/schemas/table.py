@@ -49,20 +49,30 @@ class Table(ttk.Frame):
         ):
             self._tree.bind(event, self._tip.leave)
 
-        # Columns get their new widths just after the table does.
-        self._tree.bind("<Configure>", lambda _: self.after_idle(self._draw))
+        # Columns get their new widths just after the table does. The window does the
+        # waiting, because the table may be gone by then.
+        window = self.winfo_toplevel()
+        self._tree.bind("<Configure>", lambda _: window.after_idle(self._draw))
 
         # Tk has no option to stop columns being resized by dragging their edges.
         for event in ("<Motion>", "<Button-1>"):
             self._tree.bind(event, self._ignore_edges, add=True)
 
-    def show(self, fields: Sequence[Field], on_open: Callable[[int], None]) -> None:
-        """Set up the columns.
+    def show(
+        self,
+        fields: Sequence[Field],
+        rows: Mapping[int, Mapping[str, str]],
+        on_open: Callable[[int], None],
+    ) -> None:
+        """Fill in the table.
 
         Args:
             fields: The fields to show, from left to right.
+            rows: The full text of each row's fields, by the row's id.
             on_open: Called with the id of a row when it is clicked.
         """
+        self._rows = rows
+
         self._tree.configure(columns=[field.key for field in fields])
         for field in fields:
             self._tree.heading(field.key, text=field.label, anchor="w")
@@ -70,24 +80,16 @@ class Table(ttk.Frame):
             width = self.winfo_pixels("165p")
             self._tree.column(field.key, width=width, stretch=field.multiline)
 
-        self._tree.bind("<ButtonRelease-1>", lambda event: self._click(event, on_open))
-
-    def fill(self, rows: Mapping[int, Mapping[str, str]]) -> None:
-        """Replace the rows.
-
-        Args:
-            rows: The full text of each row's fields, by the row's id.
-        """
-        self._rows = rows
-
-        self._tree.delete(*self._tree.get_children())
         for row_id in rows:
             self._tree.insert("", "end", iid=str(row_id))
 
-        self._draw()
+        self._tree.bind("<ButtonRelease-1>", lambda event: self._click(event, on_open))
 
     def _draw(self) -> None:
         """Fit the text of every cell to the width of its column."""
+        if not self.winfo_exists():
+            return
+
         font = tkfont.nametofont("TkDefaultFont")
 
         for key in self._tree["columns"]:
@@ -109,13 +111,17 @@ class Table(ttk.Frame):
             self._tip.configure(text=self._rows[int(row)][key])
             self._tip.schedule()
 
-    def _click(self, event: tk.Event, on_open: Callable[[int], None]) -> None:
+    def _click(self, event: tk.Event, on_open: Callable[[int], None]) -> str | None:
         """Open a row if the click started and ended on it."""
         row = self._tree.identify_row(event.y)
         on_cell = self._tree.identify_region(event.x, event.y) == "cell"
 
         if on_cell and row in self._tree.selection():
             on_open(int(row))
+            # Opening a row removes the table, so Tk must not go on with the click.
+            return "break"
+
+        return None
 
     def _ignore_edges(self, event: tk.Event) -> str | None:
         """Keep Tk from handling the mouse on the edge of a column."""

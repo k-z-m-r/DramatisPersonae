@@ -1,4 +1,4 @@
-"""Forms and info built from a list of fields."""
+"""The fields, and the info built from them."""
 
 import tkinter as tk
 from collections.abc import Mapping, Sequence
@@ -15,92 +15,6 @@ class Field(NamedTuple):
     label: str
     required: bool = False
     multiline: bool = False
-
-
-class Form(ttk.Frame):
-    """A label, input and error for each field."""
-
-    @override
-    def __init__(
-        self,
-        master: tk.Misc | None = None,
-        *,
-        fields: Sequence[Field] = (),
-        **kwargs: Any,
-    ) -> None:
-        """Lay out the fields.
-
-        Args:
-            master: The widget that holds the form.
-            fields: The fields to ask for, from top to bottom.
-            **kwargs: Options passed on to `ttk.Frame`.
-        """
-        super().__init__(master, **kwargs)
-
-        self._fields = fields
-        self._inputs: dict[str, ttk.Entry | tk.Text] = {}
-        self._errors: dict[str, ttk.Label] = {}
-
-        self.columnconfigure(1, weight=1)
-
-        for index, field in enumerate(fields):
-            row = index * 2
-
-            label = ttk.Label(self, text=field.label)
-            label.grid(row=row, column=0, sticky="nw", padx=(0, 16))
-
-            if field.multiline:
-                entry = ttk.Text(self, height=6, wrap="word")
-            else:
-                entry = ttk.Entry(self)
-            entry.grid(row=row, column=1, sticky="ew")
-            self._inputs[field.key] = entry
-
-            error = ttk.Label(self, foreground="red")
-            error.grid(row=row + 1, column=1, sticky="w", pady=(0, 8))
-            self._errors[field.key] = error
-
-    def read(self) -> dict[str, str] | None:
-        """Read the inputs, showing an error beside each missing value.
-
-        Returns:
-            The text of each field by its key, or None if a required one is missing.
-        """
-        values = {}
-        valid = True
-
-        for field in self._fields:
-            entry = self._inputs[field.key]
-            text = (
-                entry.get("1.0", "end") if isinstance(entry, tk.Text) else entry.get()
-            )
-            values[field.key] = text.strip()
-
-            missing = field.required and not values[field.key]
-            error = f"{field.label} is required." if missing else ""
-            self._errors[field.key].configure(text=error)
-            valid = valid and not missing
-
-        return values if valid else None
-
-    def fill(self, values: Mapping[str, str]) -> None:
-        """Replace what is in the inputs.
-
-        Args:
-            values: The text of each field, by its key.
-        """
-        self.clear()
-
-        for key, entry in self._inputs.items():
-            entry.insert("end", values[key])
-
-    def clear(self) -> None:
-        """Empty the inputs and errors."""
-        for entry in self._inputs.values():
-            entry.delete("1.0" if isinstance(entry, tk.Text) else 0, "end")
-
-        for error in self._errors.values():
-            error.configure(text="")
 
 
 class Info(ttk.Frame):
