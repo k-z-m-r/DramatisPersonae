@@ -13,8 +13,9 @@ from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
 from dramatispersonae.widgets.page import Page
 
-# Each gets a button on the landing page, from top to bottom. The first field of a model
-# names its items.
+# Each gets a button on the landing page, from top to bottom. The button shows the
+# model's title, which is its class name unless `model_config` sets one. The first field
+# of a model names its items.
 MODELS = (Series,)
 
 

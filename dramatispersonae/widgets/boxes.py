@@ -10,7 +10,7 @@ from pydantic.json_schema import JsonSchemaValue
 LONG = 200
 
 
-class Line(ttk.Entry):
+class TextBox(ttk.Entry):
     """A box for one line of text."""
 
     def show(self, value: str, accept: Callable[[str], bool]) -> None:
@@ -33,7 +33,7 @@ class Line(ttk.Entry):
         return " ".join(self.get().split())
 
 
-class Lines(ttk.Text):
+class TextareaBox(ttk.Text):
     """A box for several lines of text."""
 
     def show(self, value: str, accept: Callable[[str], bool]) -> None:
@@ -78,7 +78,7 @@ class Lines(ttk.Text):
         return self.get("1.0", "end-1c")
 
 
-def make_box(parent: tk.Misc, field: JsonSchemaValue) -> Line | Lines:
+def make_box(parent: tk.Misc, field: JsonSchemaValue) -> TextBox | TextareaBox:
     """Make the kind of box that suits a field.
 
     Args:
@@ -88,5 +88,5 @@ def make_box(parent: tk.Misc, field: JsonSchemaValue) -> Line | Lines:
     Returns:
         The box, which still has to be filled in.
     """
-    kind = Lines if field.get("maxLength", 0) > LONG else Line
+    kind = TextareaBox if field.get("maxLength", 0) > LONG else TextBox
     return kind(parent, width=64)

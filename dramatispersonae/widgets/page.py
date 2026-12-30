@@ -5,9 +5,9 @@ from functools import partial
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.confirm import confirm_delete
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
+from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.header import Header
 from dramatispersonae.widgets.info import Info
@@ -44,7 +44,7 @@ class Page(ttk.Frame):
 
         table = Table(self)
         rows = {
-            key: item.model_dump(exclude_none=True)
+            key: item.model_dump(mode="json", exclude_none=True)
             for key, item in self._store.list().items()
         }
         table.show(self._schema, rows, on_open=self._show_info)
@@ -69,7 +69,7 @@ class Page(ttk.Frame):
 
         info = Info(self)
         item = self._store.get(item_id)
-        info.show(self._schema, item.model_dump(exclude_none=True))
+        info.show(self._schema, item.model_dump(mode="json", exclude_none=True))
         info.pack(expand=True, fill="both")
 
     def _show_form(self, item_id: int | None = None) -> None:
@@ -110,7 +110,7 @@ class Page(ttk.Frame):
         scroller.pack(expand=True, fill="both")
 
         form = Form(scroller)
-        values = item.model_dump(exclude_none=True)
+        values = item.model_dump(mode="json", exclude_none=True)
         form.show(self._schema, values, save_and_go_back, go_back)
         form.pack(anchor="w")
 

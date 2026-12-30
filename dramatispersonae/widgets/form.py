@@ -7,7 +7,7 @@ import ttkbootstrap as ttk
 from pydantic import ValidationError
 from pydantic.json_schema import JsonSchemaValue
 
-from dramatispersonae.style import SMALL
+from dramatispersonae.style import LABEL_FONT, SMALL
 from dramatispersonae.widgets.input import Input
 
 
@@ -47,6 +47,8 @@ class Form(ttk.Frame):
             for key, error in errors.items():
                 inputs[key].show_error(error)
 
+            message.configure(text="")
+
             if any(errors.values()):
                 return
 
@@ -58,7 +60,10 @@ class Form(ttk.Frame):
                 on_save(entered)
             except ValidationError as error:
                 for problem in error.errors():
-                    inputs[str(problem["loc"][0])].show_error(problem["msg"])
+                    if problem["loc"]:
+                        inputs[str(problem["loc"][0])].show_error(problem["msg"])
+                    else:
+                        message.configure(text=problem["msg"])
 
         for text, command, style in (
             ("Save", save, "primary"),
@@ -66,3 +71,7 @@ class Form(ttk.Frame):
         ):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))
+
+        # For rules that no single input breaks, such as two fields that must differ.
+        message = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
+        message.pack(side="left")
