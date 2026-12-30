@@ -54,6 +54,3 @@ class Store:
             item_id: The item's id.
         """
         del self._items[item_id]
-
-
-series = Store()

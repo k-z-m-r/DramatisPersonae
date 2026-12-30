@@ -1,14 +1,20 @@
 """The main window."""
 
+from functools import partial
 from typing import Any, override
 
 import ttkbootstrap as ttk
 
 from dramatispersonae.frames.landing import Landing
-from dramatispersonae.frames.series import Series
 from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
+from dramatispersonae.models.series import SERIES
+from dramatispersonae.schemas.model import Model
+from dramatispersonae.schemas.page import Page
 from dramatispersonae.style import apply_style
+
+# Each gets a button on the landing page, from top to bottom.
+MODELS = (SERIES,)
 
 
 class App(ttk.App):
@@ -39,18 +45,26 @@ class App(ttk.App):
 
     def _show_landing(self) -> None:
         """Show the landing page."""
-        page = Landing(self)
-        page.add_button("Series", self._show_series)
-        self._show(page)
+        landing = Landing(self)
+        landing.show({model.title: partial(self._show_page, model) for model in MODELS})
+        self._show(landing)
 
-    def _show_series(self) -> None:
-        """Show the series page."""
-        page = Series(self)
-        page.show(go_home=self._show_landing)
+    def _show_page(self, model: Model) -> None:
+        """Show the page for one model.
+
+        Args:
+            model: The model of its items.
+        """
+        page = Page(self)
+        page.show(model, go_home=self._show_landing)
         self._show(page)
 
     def _show(self, page: ttk.Frame) -> None:
-        """Replace the page in the window."""
+        """Replace the page in the window.
+
+        Args:
+            page: The page to show instead.
+        """
         self._page.destroy()
         self._page = page
         page.pack(expand=True, fill="both")

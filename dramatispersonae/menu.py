@@ -15,22 +15,26 @@ def add_text_menu(window: tk.Tk) -> None:
     menu = ttk.Menu(window, tearoff=False, font="TkMenuFont")
 
     def open_menu(event: tk.Event) -> None:
-        """Fill the menu for the text under the mouse, and open it there."""
+        """Fill the menu for the text under the mouse, and open it there.
+
+        Args:
+            event: The right click.
+        """
         text = event.widget
         text.focus_set()
 
-        items = {"Copy": "<<Copy>>", "Select all": "<<SelectAll>>"}
-        if str(text.cget("state")) == "normal":
-            items = {
-                "Cut": "<<Cut>>",
-                "Copy": "<<Copy>>",
-                "Paste": "<<Paste>>",
-                "Select all": "<<SelectAll>>",
-            }
+        editable = str(text.cget("state")) == "normal"
 
         menu.delete(0, "end")
-        for label, action in items.items():
-            menu.add_command(label=label, command=partial(text.event_generate, action))
+        for label, action, edits in (
+            ("Cut", "<<Cut>>", True),
+            ("Copy", "<<Copy>>", False),
+            ("Paste", "<<Paste>>", True),
+            ("Select all", "<<SelectAll>>", False),
+        ):
+            if editable or not edits:
+                send = partial(text.event_generate, action)
+                menu.add_command(label=label, command=send)
         menu.tk_popup(event.x_root, event.y_root)
 
     # Every widget of these two kinds shares the binding.

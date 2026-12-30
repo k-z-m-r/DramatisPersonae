@@ -1,0 +1,97 @@
+"""The text in the cells of a table."""
+
+import tkinter as tk
+from bisect import bisect_right
+from collections.abc import Mapping
+from tkinter import font as tkfont
+
+import ttkbootstrap as ttk
+
+
+class Cells:
+    """Text that is cut to fit its cells, and shown in full on hover."""
+
+    def __init__(
+        self, tree: ttk.Treeview, rows: Mapping[int, Mapping[str, str]]
+    ) -> None:
+        """Fill in the cells now, and again whenever the table changes size.
+
+        Args:
+            tree: The table, which already has its rows and columns.
+            rows: The full text of each row's columns, by the row's id.
+        """
+        self._tree = tree
+        self._rows = rows
+
+        # Columns get their new widths just after the table does. The window does the
+        # waiting, because the table may be gone by then.
+        window = tree.winfo_toplevel()
+        tree.bind("<Configure>", lambda _: window.after_idle(self._fit))
+
+        self._tip = ttk.ToolTip(
+            tree,
+            bootstyle="inverse secondary",
+            delay=500,
+            wraplength=tree.winfo_pixels("360p"),
+        )
+        for event in ("<Enter>", "<Motion>"):
+            tree.bind(event, self._hover, add=True)
+        for event in (
+            "<Button-1>",
+            "<Key>",
+            "<MouseWheel>",
+            "<TouchpadScroll>",
+            "<Unmap>",  # The window was minimized.
+        ):
+            tree.bind(event, self._tip.leave, add=True)
+
+    def _fit(self) -> None:
+        """Cut the text of every cell to the width of its column."""
+        if not self._tree.winfo_exists():
+            return
+
+        font = tkfont.nametofont("TkDefaultFont")
+
+        for key in self._tree["columns"]:
+            # Tk pads each side of a cell by 3 points.
+            width = self._tree.column(key, "width") - self._tree.winfo_pixels("6p")
+            for row_id, values in self._rows.items():
+                line = " ".join(values[key].split())
+                self._tree.set(row_id, key, _shorten(line, font, width))
+
+    def _hover(self, event: tk.Event) -> None:
+        """Show the full text of a cut-off cell once the mouse rests on it.
+
+        Args:
+            event: The mouse movement.
+        """
+        self._tip.leave()
+
+        row = self._tree.identify_row(event.y)
+        column = self._tree.identify_column(event.x)
+
+        # On the border there can be a row but no column.
+        if row and column and self._tree.set(row, column).endswith("…"):
+            key = self._tree.column(column, "id")
+            self._tip.configure(text=self._rows[int(row)][key])
+            self._tip.schedule()
+
+
+def _shorten(text: str, font: tkfont.Font, width: int) -> str:
+    """Fit a line of text in a width, ending it in dots if it is too long.
+
+    Args:
+        text: The line of text.
+        font: The font it is shown in.
+        width: The width to fit, in pixels.
+
+    Returns:
+        The text, cut off if it is too long.
+    """
+    if font.measure(text) <= width:
+        return text
+
+    length = bisect_right(
+        range(1, len(text)), width, key=lambda end: font.measure(f"{text[:end]}…")
+    )
+    return f"{text[:length].rstrip()}…"
