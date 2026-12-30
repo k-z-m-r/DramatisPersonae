@@ -7,11 +7,12 @@ import ttkbootstrap as ttk
 
 from dramatispersonae import store
 from dramatispersonae.confirm import confirm_delete
-from dramatispersonae.frames.fields import Field, Form, Info, Table
+from dramatispersonae.schemas.fields import Field, Form, Info
+from dramatispersonae.schemas.table import Table
 
 FIELDS = (
-    Field("name", "Name", width=200, required=True),
-    Field("description", "Description", width=560, multiline=True),
+    Field("name", "Name", required=True),
+    Field("description", "Description", multiline=True),
 )
 
 
@@ -36,10 +37,10 @@ class Series(ttk.Frame):
 
         self._tabs = ttk.Notebook(self)
 
-        self._table = Table(self._tabs, fields=FIELDS)
+        self._table = Table(self._tabs)
+        self._table.show(FIELDS, on_open=self._open)
         self._table.fill(store.list_series())
-        self._table.bind("<<RowClick>>", self._open)
-        self._tabs.add(self._table, text="All series")
+        self._tabs.add(self._table, text="All series", padding=16)
 
         create = ttk.Frame(self._tabs, padding=16)
         self._create_form = Form(create, fields=FIELDS)
@@ -90,9 +91,9 @@ class Series(ttk.Frame):
         self._table.fill(store.list_series())
         self._tabs.select(self._table)
 
-    def _open(self, _event: tk.Event) -> None:
+    def _open(self, series_id: int) -> None:
         """Show the info of the series that was clicked in the table."""
-        self._series_id = int(self._table.selection()[0])
+        self._series_id = series_id
         self._show_info()
 
     def _show_info(self) -> None:
