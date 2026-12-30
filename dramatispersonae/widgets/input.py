@@ -1,21 +1,19 @@
 """The input for one field."""
 
-from functools import partial
+import math
 
 import ttkbootstrap as ttk
 from pydantic.json_schema import JsonSchemaValue
 
 from dramatispersonae.style import LABEL_FONT, SMALL
-
-# A field that can hold more characters than this gets several lines.
-LONG = 200
+from dramatispersonae.widgets.boxes import make_box
 
 
 class Input(ttk.Frame):
-    """A box to type in, with a label above and room for an error below."""
+    """A box that refuses what its field doesn't allow, and says why below."""
 
     def show(self, field: JsonSchemaValue, required: bool, value: object) -> None:
-        """Lay out the label, box and error.
+        """Lay out the label, box, help and error.
 
         Args:
             field: The JSON schema of the field to ask for.
@@ -29,15 +27,19 @@ class Input(ttk.Frame):
         label = ttk.Label(self, text=title, bootstyle="secondary", font=LABEL_FONT)
         label.pack(anchor="w")
 
-        if field.get("maxLength", 0) > LONG:
-            box = ttk.Text(self, width=64, height=6, wrap="word")
-            box.insert("end", str(value))
-            self._read = partial(box.get, "1.0", "end-1c")
-        else:
-            box = ttk.Entry(self, width=64)
-            box.insert("end", str(value))
-            self._read = box.get
-        box.pack(fill="x", pady=(SMALL, 0))
+        text = str(value)
+        # Saved text can be longer than a limit that was lowered since, and has to fit
+        # for it to be shortened.
+        self._longest = max(field.get("maxLength", math.inf), len(text))
+        self._box = make_box(self, field)
+        self._box.show(text, self._fits)
+        self._box.pack(fill="x", pady=(SMALL, 0))
+
+        # The JSON schema keyword for any field's help, not the field named description.
+        if "description" in field:
+            text = field["description"]
+            label = ttk.Label(self, text=text, bootstyle="secondary", font=LABEL_FONT)
+            label.pack(anchor="w")
 
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
@@ -48,17 +50,25 @@ class Input(ttk.Frame):
         Returns:
             The text, without any space around it.
         """
-        return self._read().strip()
+        return self._box.read().strip()
 
     def check(self) -> bool:
-        """Check that nothing required is missing, and show an error if not.
+        """Check that enough was entered, and show an error if not.
 
         Returns:
             Whether nothing is wrong.
         """
-        missing = self._required and not self.read()
-        self.show_error(f"{self._field['title']} is required." if missing else "")
-        return not missing
+        length = len(self.read())
+        shortest = self._field.get("minLength", 0)
+
+        error = ""
+        if self._required and not length:
+            error = f"{self._field['title']} is required."
+        elif 0 < length < shortest:
+            error = f"{self._field['title']} needs at least {shortest} characters."
+
+        self.show_error(error)
+        return not error
 
     def show_error(self, error: str) -> None:
         """Show what is wrong with what was entered.
@@ -67,3 +77,20 @@ class Input(ttk.Frame):
             error: The error, or nothing to clear it.
         """
         self._error.configure(text=error)
+
+    def _fits(self, text: str) -> bool:
+        """Check that text is not too long, and show an error if it is.
+
+        Args:
+            text: The text the box would hold.
+
+        Returns:
+            Whether the box can hold it.
+        """
+        error = ""
+        if len(text) > self._longest:
+            longest = self._field["maxLength"]
+            error = f"{self._field['title']} can't go over {longest} characters."
+
+        self.show_error(error)
+        return not error

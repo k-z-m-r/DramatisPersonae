@@ -1,0 +1,83 @@
+"""The boxes to type in."""
+
+import tkinter as tk
+from collections.abc import Callable
+
+import ttkbootstrap as ttk
+from pydantic.json_schema import JsonSchemaValue
+
+# A field that can hold more characters than this gets several lines.
+LONG = 200
+
+
+class Line(ttk.Entry):
+    """A box for one line of text."""
+
+    def show(self, value: str, accept: Callable[[str], bool]) -> None:
+        """Fill in the box, and refuse changes that aren't accepted.
+
+        Args:
+            value: The text to start with.
+            accept: Called with the text after a change, to say whether to keep it.
+        """
+        self.insert("end", value)
+        rule = ttk.validator(lambda event: accept(event.postchangetext))
+        ttk.Validation.add(self, rule, when="key")
+
+    def read(self) -> str:
+        """Read what was entered.
+
+        Returns:
+            The text.
+        """
+        return self.get()
+
+
+class Lines(ttk.Text):
+    """A box for several lines of text."""
+
+    def show(self, value: str, accept: Callable[[str], bool]) -> None:
+        """Fill in the box, and take back changes that aren't accepted.
+
+        Args:
+            value: The text to start with.
+            accept: Called with the text after a change, to say whether to keep it.
+        """
+        self.insert("end", value)
+        self.configure(height=6, wrap="word", undo=True)
+
+        def check_change(_: object) -> None:
+            """Take back the last change if it isn't accepted."""
+            if accept(self.read()):
+                self.edit_separator()
+            else:
+                self.edit_undo()
+
+        # Tk can't refuse a change here, so check right after it: this puts our
+        # bindings behind the ones that make the change.
+        own, kind, *rest = self.bindtags()
+        self.bindtags((kind, own, *rest))
+        for event in ("<Key>", "<<Paste>>"):
+            self.bind(event, check_change)
+
+    def read(self) -> str:
+        """Read what was entered.
+
+        Returns:
+            The text.
+        """
+        return self.get("1.0", "end-1c")
+
+
+def make_box(parent: tk.Misc, field: JsonSchemaValue) -> Line | Lines:
+    """Make the kind of box that suits a field.
+
+    Args:
+        parent: The widget to put it in.
+        field: The JSON schema of the field.
+
+    Returns:
+        The box, which still has to be filled in.
+    """
+    kind = Lines if field.get("maxLength", 0) > LONG else Line
+    return kind(parent, width=64)
