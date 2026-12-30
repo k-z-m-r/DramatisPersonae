@@ -3,13 +3,16 @@
 import tkinter as tk
 from typing import Any, override
 
+import ttkbootstrap as ttk
+
 from dramatispersonae.frames.landing import Landing
 from dramatispersonae.frames.series import Series
 from dramatispersonae.logo import load_logo
 from dramatispersonae.menu import add_text_menu
+from dramatispersonae.style import apply_style
 
 
-class App(tk.Tk):
+class App(ttk.App):
     """The main window."""
 
     @override
@@ -17,17 +20,19 @@ class App(tk.Tk):
         """Set up the window and show the landing page.
 
         Args:
-            *args: Positional arguments passed on to `tk.Tk`.
-            **kwargs: Keyword arguments passed on to `tk.Tk`.
+            *args: Positional arguments passed on to `ttk.App`.
+            **kwargs: Keyword arguments passed on to `ttk.App`.
         """
-        super().__init__(*args, **kwargs)
+        # Setting our icon over ttkbootstrap's own leaves Windows with none.
+        super().__init__(*args, iconphoto=None, **kwargs)
 
         self.title("DramatisPersonae")
-        self.geometry("800x600")
+        self.geometry(f"{self.winfo_pixels('675p')}x{self.winfo_pixels('480p')}")
 
         # Tk on Windows only uses the 16 and 32 pixel icons.
         self.iconphoto(True, load_logo(32), load_logo(16))
 
+        apply_style(self)
         add_text_menu(self)
 
         self._landing = Landing(self)

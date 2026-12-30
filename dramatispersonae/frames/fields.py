@@ -4,8 +4,9 @@ import tkinter as tk
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from tkinter import font as tkfont
-from tkinter import ttk
 from typing import Any, NamedTuple, override
+
+import ttkbootstrap as ttk
 
 
 class Field(NamedTuple):
@@ -195,9 +196,7 @@ class Table(ttk.Treeview):
         )
 
         self._fields = fields
-        self._text_font = tkfont.Font(
-            self, font=ttk.Style(self).lookup("Treeview", "font")
-        )
+        self._text_font = tkfont.nametofont("TkDefaultFont", self)
 
         # The full text of each cell that is cut off, by its row and column.
         self._cut_off: dict[tuple[str, str], str] = {}

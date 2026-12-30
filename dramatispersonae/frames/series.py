@@ -1,8 +1,9 @@
 """The series page."""
 
 import tkinter as tk
-from tkinter import ttk
 from typing import Any, override
+
+import ttkbootstrap as ttk
 
 from dramatispersonae import store
 from dramatispersonae.confirm import confirm_delete
@@ -31,7 +32,7 @@ class Series(ttk.Frame):
             self, text="Home", command=lambda: self.event_generate("<<GoHome>>")
         ).pack(anchor="w")
 
-        ttk.Label(self, text="Series", font=("Georgia", 24)).pack(pady=(16, 0))
+        ttk.Label(self, text="Series", font="TkCaptionFont").pack(pady=(16, 0))
 
         self._tabs = ttk.Notebook(self)
 
@@ -68,10 +69,10 @@ class Series(ttk.Frame):
             )
 
         self._series_id = 0
-        self._shown: ttk.Widget = self._tabs
+        self._shown: tk.Widget = self._tabs
         self._show(self._tabs)
 
-    def _show(self, part: ttk.Widget) -> None:
+    def _show(self, part: tk.Widget) -> None:
         """Swap the tabs, info or edit form for another of them."""
         self._shown.pack_forget()
         self._shown = part

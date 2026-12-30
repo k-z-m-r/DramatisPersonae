@@ -1,8 +1,9 @@
 """The landing page."""
 
 import tkinter as tk
-from tkinter import ttk
 from typing import Any, override
+
+import ttkbootstrap as ttk
 
 from dramatispersonae.logo import load_logo
 
@@ -21,10 +22,10 @@ class Landing(ttk.Frame):
         super().__init__(master, **kwargs)
 
         # Tkinter doesn't keep images alive, so the frame has to.
-        self._logo = load_logo(200)
+        self._logo = load_logo(self.winfo_pixels("48p"))
         ttk.Label(self, image=self._logo).pack(pady=(0, 16))
 
-        ttk.Label(self, text="DramatisPersonae", font=("Georgia", 32)).pack()
+        ttk.Label(self, text="DramatisPersonae", font="TkCaptionFont").pack()
 
         ttk.Label(
             self,
@@ -33,5 +34,8 @@ class Landing(ttk.Frame):
         ).pack(pady=(8, 0))
 
         ttk.Button(
-            self, text="Series", command=lambda: self.event_generate("<<OpenSeries>>")
+            self,
+            text="Series",
+            bootstyle="primary",
+            command=lambda: self.event_generate("<<OpenSeries>>"),
         ).pack(pady=(24, 0))
