@@ -88,12 +88,12 @@ class Page(ttk.Frame):
             item_id: The id of the item to change, or `None` to add one.
         """
         if item_id is None:
-            title = "New"
+            title = f"New {self._store.model.__name__}"
             # A new item starts with only its defaults.
             item = self._store.model.model_construct()
             go_back = self._show_table
         else:
-            title = "Edit"
+            title = f"Edit {self._store.model.__name__}"
             item = self._store.get(item_id)
             go_back = partial(self._show_info, item_id)
 
