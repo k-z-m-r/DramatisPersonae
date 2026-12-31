@@ -36,5 +36,5 @@ class Header(ttk.Frame):
             button.pack(side="right", padx=(SMALL, 0))
 
         if title:
-            label = ttk.Label(self, text=title, font=TITLE_FONT)
+            label = ttk.Label(self, text=title, font=TITLE_FONT, bootstyle="primary")
             label.pack(anchor="w", pady=(0, MEDIUM))

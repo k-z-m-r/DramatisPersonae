@@ -5,6 +5,9 @@ import ttkbootstrap as ttk
 # Spacing is in points, so it grows with the display's scaling.
 SMALL, MEDIUM, LARGE = "6p", "12p", "24p"
 
+# Titles have a font of their own, and everything else shares one.
+FONT, TITLE_FAMILY = "Segoe UI", "Palatino Linotype"
+
 # Tk has a font for each of these, which `apply_style` gives our sizes.
 TITLE_FONT, LABEL_FONT = "TkCaptionFont", "TkHeadingFont"
 
@@ -15,12 +18,11 @@ def apply_style(window: ttk.App) -> None:
     Args:
         window: The app's main window.
     """
-    # One font everywhere, in three sizes.
-    ttk.Fonts.set_global_family("Segoe UI")
+    ttk.Fonts.set_global_family(FONT)
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
         ttk.Fonts.configure(name, size=11)
-    ttk.Fonts.configure(LABEL_FONT, size=10, weight="normal")
-    ttk.Fonts.configure(TITLE_FONT, size=24, weight="bold")
+    ttk.Fonts.configure(LABEL_FONT, family=f"{FONT} Semibold", size=10)
+    ttk.Fonts.configure(TITLE_FONT, family=TITLE_FAMILY, size=30, weight="bold")
 
     # The rest of the palette is worked out from these colors.
     ttk.Theme(

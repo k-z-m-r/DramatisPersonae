@@ -24,7 +24,9 @@ class Landing(ttk.Frame):
         self._logo = load_logo(self.winfo_pixels("48p"))
         ttk.Label(content, image=self._logo).pack()
 
-        name = ttk.Label(content, text="DramatisPersonae", font=TITLE_FONT)
+        name = ttk.Label(
+            content, text="DramatisPersonae", font=TITLE_FONT, bootstyle="primary"
+        )
         name.pack(pady=(MEDIUM, 0))
 
         tagline = ttk.Label(
