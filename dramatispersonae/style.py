@@ -84,7 +84,16 @@ def _style_tables(window: ttk.App) -> None:
         window: The app's main window.
     """
     window.style.configure("Treeview", rowheight=window.winfo_pixels("30p"))
-    window.style.configure("Treeview.Heading", background=PAGE[1:])
+
+    # The space beside the text. It is the same for both, so that they line up.
+    side = window.winfo_pixels(SMALL)
+    window.style.configure("Treeview.Cell", padding=(side, 0))
+    window.style.configure(
+        "Treeview.Heading",
+        background=PAGE[1:],
+        borderwidth=0,
+        padding=(side, window.winfo_pixels("5p")),
+    )
 
     # Treeview has no option for lines between rows, so draw one under each. Tk repeats
     # the image to fill the row, which is slow if the image is narrow.
