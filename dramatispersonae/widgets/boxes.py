@@ -140,7 +140,8 @@ class GroupedBox(ttk.Frame):
         self._group.bind("<<ComboboxSelected>>", self._show_items)
         self._group.pack(fill="x", pady=(0, SMALL))
 
-        self._items: ChecklistBox | DropdownBox | None = None
+        # The items of every group chosen so far, by its name.
+        self._items: dict[str, ChecklistBox | DropdownBox] = {}
         if self._group.read():
             self._show_items()
 
@@ -150,30 +151,35 @@ class GroupedBox(ttk.Frame):
         Returns:
             The ids of the items, all from one group, or "" if no group was chosen.
         """
-        if self._items is None:
+        items = self._items.get(self._group.read())
+        if items is None:
             return ""
 
-        chosen = self._items.read()
+        chosen = items.read()
         if isinstance(chosen, list):
             return chosen
         return [chosen] if chosen else []
 
     def _show_items(self, _: tk.Event | None = None) -> None:
         """Show the items of the chosen group."""
-        if self._items is not None:
-            self._items.destroy()
+        # Hide the others instead of removing them, so that they keep what was chosen.
+        for items in self._items.values():
+            items.pack_forget()
 
-        names = self._groups[self._group.read()]
+        group = self._group.read()
+        names = self._groups[group]
 
-        if self._group.current() == 0:
-            # Items without a group have nothing in common, so only one can be chosen.
-            self._items = DropdownBox(self, width=WIDTH)
-            self._items.show(str(next(iter(self._value), "")), {"": "", **names})
-        else:
-            self._items = ChecklistBox(self)
-            self._items.show(self._value, names)
+        if group not in self._items:
+            if self._group.current() == 0:
+                # Items without a group have nothing in common, so only one can be
+                # chosen.
+                self._items[group] = dropdown = DropdownBox(self, width=WIDTH)
+                dropdown.show(str(next(iter(self._value), "")), {"": "", **names})
+            else:
+                self._items[group] = checklist = ChecklistBox(self)
+                checklist.show(self._value, names)
 
-        self._items.pack(fill="x")
+        self._items[group].pack(fill="x")
 
         # Tell the input that something was chosen, so that it checks again.
         self.event_generate("<<ComboboxSelected>>")

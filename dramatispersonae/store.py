@@ -25,7 +25,9 @@ class Store:
             A copy of each item, by its id.
         """
         # A database would also return new items each time.
-        return {item_id: item.model_copy() for item_id, item in self._items.items()}
+        return {
+            item_id: item.model_copy(deep=True) for item_id, item in self._items.items()
+        }
 
     def list_names(self) -> dict[int, str]:
         """List what every item is called.
@@ -46,7 +48,7 @@ class Store:
         Returns:
             A copy of the item.
         """
-        return self._items[item_id].model_copy()
+        return self._items[item_id].model_copy(deep=True)
 
     def create(self, item: BaseModel) -> None:
         """Add an item.
