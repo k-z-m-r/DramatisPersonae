@@ -8,6 +8,7 @@ authors = [
 keywords = ["books", "characters", "family-tree", "tkinter"]
 requires-python = ">=3.15.3"
 dependencies = [
+    "pillow~=13.0.0",
     "pydantic~=2.14.4",
     "ttkbootstrap~=2.2.8",
 ]

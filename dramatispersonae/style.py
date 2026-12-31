@@ -1,9 +1,18 @@
 """The app's font, sizes and colors."""
 
+from io import BytesIO
+
 import ttkbootstrap as ttk
+from PIL import Image, ImageFilter
 
 # Spacing is in points, so it grows with the display's scaling.
 SMALL, MEDIUM, LARGE = "6p", "12p", "24p"
+
+# The page behind the cards. Widgets on it name it in their `bootstyle`.
+PAGE = "@#e9eee8"
+
+# How far the shadow of a card reaches.
+SHADOW = "9p"
 
 # Titles have a font of their own, and everything else shares one.
 FONT, TITLE_FAMILY = "Segoe UI", "Palatino Linotype"
@@ -37,6 +46,35 @@ def apply_style(window: ttk.App) -> None:
     window.style.theme_use("book-light")
 
     _style_tables(window)
+    _style_cards(window)
+
+
+def _style_cards(window: ttk.App) -> None:
+    """Give cards a soft shadow, and take the borders off what is on them.
+
+    Args:
+        window: The app's main window.
+    """
+    # Tk can't draw shadows, so this is a picture of one. Tk keeps its edges as they are
+    # and repeats the middle to fill the card.
+    edge = window.winfo_pixels(SHADOW)
+    size = 512
+    picture = Image.new("RGB", (size, size), PAGE[1:])
+    picture.paste("#9fb0a3", (edge, edge + 2, size - edge, size - edge + 2))
+    picture = picture.filter(ImageFilter.GaussianBlur(edge / 3))
+    picture.paste(window.style.colors.bg, (edge, edge, size - edge, size - edge))
+
+    data = BytesIO()
+    picture.save(data, "png")
+    window.tk.call("image", "create", "photo", "shadow", "-data", data.getvalue())
+    window.style.element_create("Card.shadow", "image", "shadow", border=2 * edge)
+    window.style.layout("Card.TFrame", [("Card.shadow", {"sticky": "nswe"})])
+
+    # ttkbootstrap ignores a style of ours until it has an option.
+    window.style.configure("Card.TFrame", background=window.style.colors.bg)
+
+    window.style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+    window.style.layout("Highlight.TFrame", [])
 
 
 def _style_tables(window: ttk.App) -> None:
@@ -46,6 +84,7 @@ def _style_tables(window: ttk.App) -> None:
         window: The app's main window.
     """
     window.style.configure("Treeview", rowheight=window.winfo_pixels("30p"))
+    window.style.configure("Treeview.Heading", background=PAGE[1:])
 
     # Treeview has no option for lines between rows, so draw one under each. Tk repeats
     # the image to fill the row, which is slow if the image is narrow.

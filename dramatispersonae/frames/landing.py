@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 import ttkbootstrap as ttk
 
 from dramatispersonae.logo import load_logo
-from dramatispersonae.style import LARGE, MEDIUM, SMALL, TITLE_FONT
+from dramatispersonae.style import LARGE, MEDIUM, PAGE, SMALL, TITLE_FONT
 
 
 class Landing(ttk.Frame):
@@ -17,7 +17,8 @@ class Landing(ttk.Frame):
         Args:
             buttons: What each button does, by its text, from top to bottom.
         """
-        content = ttk.Frame(self)
+        self.configure(bootstyle=PAGE)
+        content = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("45p"))
         content.pack(expand=True)
 
         # Tkinter doesn't keep images alive, so the page has to.
