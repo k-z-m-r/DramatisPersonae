@@ -1,7 +1,6 @@
 """The input for one field."""
 
 import tkinter as tk
-from collections.abc import Mapping
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
@@ -9,7 +8,7 @@ from pydantic import BaseModel, ValidationError
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.style import LABEL_FONT, SMALL
-from dramatispersonae.widgets.boxes import make_box
+from dramatispersonae.widgets.boxes import Groups, make_box
 from dramatispersonae.widgets.caption import Caption
 
 
@@ -21,7 +20,7 @@ class Input(ttk.Frame):
         model: type[BaseModel],
         key: str,
         value: object,
-        choices: Mapping[int, str] | None,
+        groups: Groups | None,
     ) -> None:
         """Lay out the caption, box and error.
 
@@ -29,7 +28,7 @@ class Input(ttk.Frame):
             model: The model that the field belongs to.
             key: The field's name.
             value: The value to start with.
-            choices: The names to choose from, by id, if the field refers to an item.
+            groups: The items to choose from, if the field refers to any.
         """
         self._model = model
         self._key = key
@@ -40,7 +39,7 @@ class Input(ttk.Frame):
         caption.show(field)
         caption.pack(anchor="w")
 
-        self._box = make_box(self, field, str(value), choices)
+        self._box = make_box(self, field, value, groups)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
         # Opening a dropdown's list counts as leaving it, so check again after a choice.
@@ -50,11 +49,11 @@ class Input(ttk.Frame):
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
 
-    def read(self) -> str:
+    def read(self) -> str | list[str]:
         """Read what was entered.
 
         Returns:
-            The text, without any space around it.
+            The text without any space around it, or a list of ids.
         """
         return self._box.read()
 
@@ -68,10 +67,10 @@ class Input(ttk.Frame):
 
     def _check(self, _: tk.Event) -> None:
         """Show what the model finds wrong with what was entered, if anything."""
-        text = self.read()
+        value = self.read()
 
         try:
-            self._model.model_validate({self._key: text} if text else {})
+            self._model.model_validate({} if value == "" else {self._key: value})
         except ValidationError as invalid:
             # The other fields are missing here, so only look at this one.
             self.show_error(explain(invalid).get(self._key, ""))

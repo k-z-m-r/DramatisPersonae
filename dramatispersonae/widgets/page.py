@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
+from dramatispersonae.widgets.boxes import Groups
 from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.header import Header
@@ -50,9 +51,9 @@ class Page(ttk.Frame):
         header.pack(fill="x")
 
         table = Table(self)
-        choices = self._list_choices()
+        names = self._list_names()
         rows = {
-            key: self._describe(item, choices)
+            key: self._describe(item, names)
             for key, item in self._store.list_items().items()
         }
         table.show(self._schema, rows, on_open=self._show_info)
@@ -77,7 +78,7 @@ class Page(ttk.Frame):
 
         info = Info(self)
         item = self._store.get(item_id)
-        info.show(self._schema, self._describe(item, self._list_choices()))
+        info.show(self._schema, self._describe(item, self._list_names()))
         info.pack(expand=True, fill="both")
 
     def _show_form(self, item_id: int | None = None) -> None:
@@ -87,12 +88,12 @@ class Page(ttk.Frame):
             item_id: The id of the item to change, or `None` to add one.
         """
         if item_id is None:
-            title = "New"
+            title = f"New {self._store.model.__name__}"
             # A new item starts with only its defaults.
             item = self._store.model.model_construct()
             go_back = self._show_table
         else:
-            title = "Edit"
+            title = f"Edit {self._store.model.__name__}"
             item = self._store.get(item_id)
             go_back = partial(self._show_info, item_id)
 
@@ -108,16 +109,17 @@ class Page(ttk.Frame):
 
         form = Form(scroller)
         values = item.model_dump(mode="json", exclude_none=True)
+        groups = {
+            key: self._list_groups(field.reference)
+            for key, field in self._schema.fields.items()
+            if field.reference in self._stores
+        }
         form.show(
-            self._store.model,
-            values,
-            self._list_choices(),
-            partial(self._save, item_id),
-            go_back,
+            self._store.model, values, groups, partial(self._save, item_id), go_back
         )
         form.pack(anchor="w")
 
-    def _save(self, item_id: int | None, entered: dict[str, str]) -> None:
+    def _save(self, item_id: int | None, entered: dict[str, str | list[str]]) -> None:
         """Check an item with Pydantic, save it, then leave the form.
 
         Args:
@@ -145,11 +147,11 @@ class Page(ttk.Frame):
             self._store.delete(item_id)
             self._show_table()
 
-    def _list_choices(self) -> dict[str, dict[int, str]]:
-        """List what can be chosen in each field that refers to another item.
+    def _list_names(self) -> dict[str, dict[int, str]]:
+        """List the names of the items that each field can refer to.
 
         Returns:
-            The names to choose from, by the field's name and the other item's id.
+            The names, by the field's name and the other item's id.
         """
         return {
             key: self._stores[field.reference].list_names()
@@ -157,22 +159,58 @@ class Page(ttk.Frame):
             if field.reference in self._stores
         }
 
+    def _list_groups(self, title: str) -> Groups:
+        """Group items by the first thing they refer to, such as books by their series.
+
+        Args:
+            title: The title of the items' model.
+
+        Returns:
+            The names of the items in each group. Items without one come first.
+        """
+        store = self._stores[title]
+        names = store.list_names()
+
+        fields = parse_schema(store.model).fields
+        links = (
+            key
+            for key, field in fields.items()
+            if field.reference in self._stores and field.type != "array"
+        )
+        link = next(links, None)
+        if link is None:
+            return {"": names}
+
+        group_names = self._stores[fields[link].reference].list_names()
+        no_group = f"No {fields[link].title.lower()}"
+
+        groups = {name: {} for name in (no_group, *group_names.values())}
+        for item_id, item in store.list_items().items():
+            # The group may have been deleted.
+            group = group_names.get(getattr(item, link), no_group)
+            groups[group][item_id] = names[item_id]
+
+        return groups
+
     def _describe(
-        self, item: BaseModel, choices: Mapping[str, Mapping[int, str]]
+        self, item: BaseModel, names: Mapping[str, Mapping[int, str]]
     ) -> dict[str, Any]:
         """Get the values of an item, with names in place of ids.
 
         Args:
             item: The item.
-            choices: The names of the items it can refer to, from `_list_choices`.
+            names: The names of the items it can refer to, from `_list_names`.
 
         Returns:
             The values to show, by the field's name.
         """
         values = item.model_dump(mode="json", exclude_none=True)
-        for key in choices.keys() & values.keys():
+        for key in names.keys() & values.keys():
+            is_list = self._schema.fields[key].type == "array"
+            ids = values[key] if is_list else [values[key]]
             # What it refers to may have been deleted.
-            values[key] = choices[key].get(values[key], "")
+            found = [names[key][each] for each in ids if each in names[key]]
+            values[key] = ", ".join(found)
 
         return values
 

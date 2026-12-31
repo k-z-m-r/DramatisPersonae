@@ -10,6 +10,7 @@ class FieldSchema(NamedTuple):
 
     title: str
     description: str  # Empty if it has none.
+    type: str  # Such as "string" or "array". Empty if it has none.
     required: bool
     min_length: int | None
     max_length: int | None
@@ -40,8 +41,11 @@ def parse_schema(model: type[BaseModel]) -> ModelSchema:
         options = field.get("anyOf", [field])
         kind = next(option for option in options if option.get("type") != "null")
 
+        # A list has the type of its items one level down.
+        item = kind["items"] if kind.get("type") == "array" else kind
+
         # A type with its own name is described in "$defs".
-        name = kind.get("$ref", "").removeprefix("#/$defs/")
+        name = item.get("$ref", "").removeprefix("#/$defs/")
         target = schema.get("$defs", {}).get(name, {})
 
         # What the field says about itself comes last, so that it wins.
@@ -49,6 +53,7 @@ def parse_schema(model: type[BaseModel]) -> ModelSchema:
         fields[key] = FieldSchema(
             title=merged["title"],
             description=merged.get("description", ""),
+            type=merged.get("type", ""),
             required=key in schema.get("required", []),
             min_length=merged.get("minLength"),
             max_length=merged.get("maxLength"),
