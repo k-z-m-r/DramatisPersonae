@@ -127,6 +127,7 @@ def _style_tables(window: ttk.App) -> None:
     window.style.configure("Treeview.Cell", padding=(side, 0))
     window.style.configure(
         "Treeview.Heading",
+        font=(f"{FONT} Semibold", 11),
         background=PAGE[1:],
         borderwidth=0,
         padding=(side, window.winfo_pixels("5p")),
