@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from dramatispersonae.models.book import write_placement
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
-from dramatispersonae.style import LARGE
+from dramatispersonae.style import LARGE, PAGE
 from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.header import Header
@@ -35,7 +35,7 @@ class Page(ttk.Frame):
         self._store = stores[title]
         self._schema = parse_schema(self._store.model)
         self._go_home = go_home
-        self.configure(padding=self.winfo_pixels(LARGE))
+        self.configure(padding=self.winfo_pixels(LARGE), bootstyle=PAGE)
         self._show_table()
 
     def _show_table(self) -> None:
@@ -50,7 +50,9 @@ class Page(ttk.Frame):
         )
         header.pack(fill="x")
 
-        table = Table(self)
+        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("10p"))
+        card.pack(expand=True, fill="both")
+        table = Table(card)
         names = self._list_names()
         rows = {
             key: self._describe(item, names)
@@ -76,7 +78,9 @@ class Page(ttk.Frame):
         )
         header.pack(fill="x")
 
-        info = Info(self)
+        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("15p"))
+        card.pack(expand=True, fill="both")
+        info = Info(card)
         item = self._store.get(item_id)
         info.show(self._schema, self._describe(item, self._list_names()))
         info.pack(expand=True, fill="both")
@@ -104,7 +108,9 @@ class Page(ttk.Frame):
         header.pack(fill="x")
 
         # A form can be taller than the window.
-        scroller = ttk.ScrolledFrame(self)
+        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("24p"))
+        card.pack(expand=True, fill="both")
+        scroller = ttk.ScrolledFrame(card)
         scroller.pack(expand=True, fill="both")
 
         form = Form(scroller)

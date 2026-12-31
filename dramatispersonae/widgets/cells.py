@@ -8,6 +8,8 @@ from typing import Any
 
 import ttkbootstrap as ttk
 
+from dramatispersonae.style import SMALL
+
 
 class Cells:
     """Text that is cut to fit its cells, and shown in full on hover."""
@@ -56,8 +58,9 @@ class Cells:
         font = tkfont.nametofont("TkDefaultFont")
 
         for key in self._tree["columns"]:
-            # Tk pads each side of a cell by 3 points.
-            width = self._tree.column(key, "width") - self._tree.winfo_pixels("6p")
+            # `apply_style` pads each side of a cell.
+            sides = 2 * self._tree.winfo_pixels(SMALL)
+            width = self._tree.column(key, "width") - sides
             for row_id, values in self._rows.items():
                 # A cell only has room for one line.
                 line = " ".join(str(values.get(key, "")).split())

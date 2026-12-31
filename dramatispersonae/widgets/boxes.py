@@ -8,7 +8,7 @@ from typing import Any
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import FieldSchema
-from dramatispersonae.style import SMALL
+from dramatispersonae.style import PAGE, SMALL
 
 # How many characters fit on a line. A field that can hold more gets several lines.
 WIDTH = 64
@@ -144,22 +144,27 @@ class PickerBox(ttk.Frame):
             chip.destroy()
 
         edge = self._dropdown.winfo_reqwidth()
+        gap = self.winfo_pixels(SMALL)
         x = y = bottom = 0
         for item_id in self.read():
-            chip = ttk.Frame(self._list)
+            chip = ttk.Frame(self._list, bootstyle=PAGE)
             remove = partial(self._remove, item_id)
-            button = ttk.Button(chip, text="×", command=remove, bootstyle="link")
+            button = ttk.Button(
+                chip, text="×", command=remove, bootstyle=f"link {PAGE}"
+            )
             button.pack(side="right")
-            room = edge - button.winfo_reqwidth()
-            label = ttk.Label(chip, text=self._choices[item_id], wraplength=room)
-            label.pack(side="left")
+            room = edge - button.winfo_reqwidth() - gap
+            label = ttk.Label(
+                chip, text=self._choices[item_id], wraplength=room, bootstyle=PAGE
+            )
+            label.pack(side="left", padx=(gap, 0))
 
             # Work out its size now, to see if it still fits on this line.
             chip.update_idletasks()
             if x and x + chip.winfo_reqwidth() > edge:
-                x, y = 0, bottom
+                x, y = 0, bottom + gap
             chip.place(x=x, y=y)
-            x += chip.winfo_reqwidth()
+            x += chip.winfo_reqwidth() + gap
             bottom = max(bottom, y + chip.winfo_reqheight())
 
         # Tk ignores a height of 0.

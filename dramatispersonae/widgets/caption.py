@@ -15,9 +15,7 @@ class Caption(ttk.Frame):
         Args:
             field: The schema of the field.
         """
-        title = ttk.Label(
-            self, text=field.title, bootstyle="secondary", font=LABEL_FONT
-        )
+        title = ttk.Label(self, text=field.title, font=LABEL_FONT)
         title.pack(side="left")
 
         if field.required:

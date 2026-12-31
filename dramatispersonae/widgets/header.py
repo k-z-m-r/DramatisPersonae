@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.style import MEDIUM, SMALL, TITLE_FONT
+from dramatispersonae.style import MEDIUM, PAGE, SHADOW, SMALL, TITLE_FONT
 
 
 class Header(ttk.Frame):
@@ -23,11 +23,14 @@ class Header(ttk.Frame):
             back: The text and command of the button that goes back.
             *buttons: The text, command and style of each other button.
         """
-        bar = ttk.Frame(self)
+        self.configure(bootstyle=PAGE, padding=(self.winfo_pixels(SHADOW), 0))
+        bar = ttk.Frame(self, bootstyle=PAGE)
         bar.pack(fill="x", pady=(0, MEDIUM))
 
         text, command = back
-        button = ttk.Button(bar, text=f"‹  {text}", command=command, bootstyle="link")
+        button = ttk.Button(
+            bar, text=f"‹  {text}", command=command, bootstyle=f"link {PAGE}"
+        )
         button.pack(side="left")
 
         # The first one packed ends up furthest right.
@@ -36,5 +39,7 @@ class Header(ttk.Frame):
             button.pack(side="right", padx=(SMALL, 0))
 
         if title:
-            label = ttk.Label(self, text=title, font=TITLE_FONT)
+            label = ttk.Label(
+                self, text=title, font=TITLE_FONT, bootstyle=f"primary {PAGE}"
+            )
             label.pack(anchor="w", pady=(0, MEDIUM))
