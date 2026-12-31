@@ -7,10 +7,10 @@ from typing import Any
 import ttkbootstrap as ttk
 from pydantic import BaseModel
 
+from dramatispersonae.models.book import write_placement
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
-from dramatispersonae.widgets.boxes import Groups
 from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.header import Header
@@ -109,17 +109,16 @@ class Page(ttk.Frame):
 
         form = Form(scroller)
         values = item.model_dump(mode="json", exclude_none=True)
-        groups = {
-            key: self._list_groups(field.reference)
-            for key, field in self._schema.fields.items()
-            if field.reference in self._stores
-        }
         form.show(
-            self._store.model, values, groups, partial(self._save, item_id), go_back
+            self._store.model,
+            values,
+            self._list_names(),
+            partial(self._save, item_id),
+            go_back,
         )
         form.pack(anchor="w")
 
-    def _save(self, item_id: int | None, entered: dict[str, str | list[str]]) -> None:
+    def _save(self, item_id: int | None, entered: dict[str, str | list[int]]) -> None:
         """Check an item with Pydantic, save it, then leave the form.
 
         Args:
@@ -154,43 +153,34 @@ class Page(ttk.Frame):
             The names, by the field's name and the other item's id.
         """
         return {
-            key: self._stores[field.reference].list_names()
+            key: self._list_books()
+            if field.reference == "Books"
+            else self._stores[field.reference].list_names()
             for key, field in self._schema.fields.items()
             if field.reference in self._stores
         }
 
-    def _list_groups(self, title: str) -> Groups:
-        """Group items by the first thing they refer to, such as books by their series.
-
-        Args:
-            title: The title of the items' model.
+    def _list_books(self) -> dict[int, str]:
+        """List every book with its series, such as "Golden Son (Red Rising #2)".
 
         Returns:
-            The names of the items in each group. Items without one come first.
+            What to call each book, by its id, sorted by series and then placement.
         """
-        store = self._stores[title]
-        names = store.list_names()
+        books: dict[int, Any] = self._stores["Books"].list_items()
+        all_series = self._stores["Series"].list_names()
 
-        fields = parse_schema(store.model).fields
-        links = (
-            key
-            for key, field in fields.items()
-            if field.reference in self._stores and field.type != "array"
-        )
-        link = next(links, None)
-        if link is None:
-            return {"": names}
+        rows = []
+        for book_id, book in books.items():
+            label = book.name
+            # Not every book has a series, and it may have been deleted.
+            series = all_series.get(book.series, "")
+            if series and book.placement is not None:
+                label += f" ({series} #{write_placement(book.placement)})"
+            elif series:
+                label += f" ({series})"
+            rows.append((series, book.placement or 0, label, book_id))
 
-        group_names = self._stores[fields[link].reference].list_names()
-        no_group = f"No {fields[link].title.lower()}"
-
-        groups = {name: {} for name in (no_group, *group_names.values())}
-        for item_id, item in store.list_items().items():
-            # The group may have been deleted.
-            group = group_names.get(getattr(item, link), no_group)
-            groups[group][item_id] = names[item_id]
-
-        return groups
+        return {book_id: label for _, _, label, book_id in sorted(rows)}
 
     def _describe(
         self, item: BaseModel, names: Mapping[str, Mapping[int, str]]

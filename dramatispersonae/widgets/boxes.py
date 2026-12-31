@@ -2,6 +2,7 @@
 
 import tkinter as tk
 from collections.abc import Collection, Mapping
+from functools import partial
 from typing import Any
 
 import ttkbootstrap as ttk
@@ -11,10 +12,6 @@ from dramatispersonae.style import SMALL
 
 # How many characters fit on a line. A field that can hold more gets several lines.
 WIDTH = 64
-
-
-# The names of the items to choose from, by id, in groups such as the books of a series.
-type Groups = Mapping[str, Mapping[int, str]]
 
 
 class TextBox(ttk.Entry):
@@ -92,125 +89,108 @@ class DropdownBox(ttk.Combobox):
         return self._ids[index] if index >= 0 else ""
 
 
-class ChecklistBox(ttk.Frame):
-    """A box to tick for each item."""
+class PickerBox(ttk.Frame):
+    """A dropdown that adds to a list, with a button to remove each thing in it."""
 
     def show(self, value: Collection[int], choices: Mapping[int, str]) -> None:
-        """Lay out the boxes, and tick some.
+        """Lay out the dropdown and the list.
 
         Args:
-            value: The ids of the items to tick.
+            value: The ids to start with.
             choices: The names to choose from, by id.
         """
-        self._ticks = {}
-        for item_id, name in choices.items():
-            self._ticks[item_id] = tick = tk.BooleanVar(self, item_id in value)
-            box = ttk.Checkbutton(self, text=name, variable=tick)
-            box.pack(anchor="w", pady=(0, SMALL))
+        self._choices = choices
+        self._chosen = {*value}
 
-    def read(self) -> list[str]:
-        """Read what was ticked.
+        self._dropdown = DropdownBox(self, width=WIDTH)
+        self._dropdown.bind("<<ComboboxSelected>>", self._add)
+        self._dropdown.pack(fill="x", pady=(0, SMALL))
+
+        self._list = ttk.Frame(self)
+        self._list.pack(fill="x")
+        self._show_list()
+
+    def read(self) -> list[int]:
+        """Read what is in the list.
 
         Returns:
-            The ids of the items.
+            The ids, in the order of the dropdown.
         """
-        return [str(item_id) for item_id, tick in self._ticks.items() if tick.get()]
+        return [item_id for item_id in self._choices if item_id in self._chosen]
 
+    def _add(self, _: tk.Event) -> None:
+        """Add what was chosen in the dropdown, and clear the dropdown."""
+        self._chosen.add(int(self._dropdown.read()))
+        self._dropdown.set("")
+        self._show_list()
 
-class GroupedBox(ttk.Frame):
-    """A dropdown of groups, with the items of the chosen group below."""
-
-    def show(self, value: Collection[Any], groups: Groups) -> None:
-        """Lay out the groups and items.
+    def _remove(self, item_id: int) -> None:
+        """Take something off the list.
 
         Args:
-            value: The ids of the items to start with, or "" to start with no group.
-            groups: The items to choose from. The first group is for items without one.
+            item_id: Its id.
         """
-        self._value = value or []
-        self._groups = groups
+        self._chosen.remove(item_id)
+        self._show_list()
 
-        # Start with the group that holds the items, or else the first. A new item has
-        # none yet, so that one has to be chosen.
-        holding = [name for name in groups if groups[name].keys() & value]
-        start = "" if value == "" else [*holding, *groups][0]
+    def _show_list(self) -> None:
+        """Lay out the list side by side, and leave the rest in the dropdown."""
+        rest = {
+            key: name for key, name in self._choices.items() if key not in self._chosen
+        }
+        self._dropdown.show("", rest)
 
-        self._group = DropdownBox(self, width=WIDTH)
-        self._group.show(start, {name: name for name in groups})
-        self._group.bind("<<ComboboxSelected>>", self._show_items)
-        self._group.pack(fill="x", pady=(0, SMALL))
+        for chip in self._list.winfo_children():
+            chip.destroy()
 
-        # The items of every group chosen so far, by its name.
-        self._items: dict[str, ChecklistBox | DropdownBox] = {}
-        if self._group.read():
-            self._show_items()
+        edge = self._dropdown.winfo_reqwidth()
+        x = y = bottom = 0
+        for item_id in self.read():
+            chip = ttk.Frame(self._list)
+            remove = partial(self._remove, item_id)
+            button = ttk.Button(chip, text="×", command=remove, bootstyle="link")
+            button.pack(side="right")
+            room = edge - button.winfo_reqwidth()
+            label = ttk.Label(chip, text=self._choices[item_id], wraplength=room)
+            label.pack(side="left")
 
-    def read(self) -> str | list[str]:
-        """Read which items were chosen.
+            # Work out its size now, to see if it still fits on this line.
+            chip.update_idletasks()
+            if x and x + chip.winfo_reqwidth() > edge:
+                x, y = 0, bottom
+            chip.place(x=x, y=y)
+            x += chip.winfo_reqwidth()
+            bottom = max(bottom, y + chip.winfo_reqheight())
 
-        Returns:
-            The ids of the items, all from one group, or "" if no group was chosen.
-        """
-        items = self._items.get(self._group.read())
-        if items is None:
-            return ""
-
-        chosen = items.read()
-        if isinstance(chosen, list):
-            return chosen
-        return [chosen] if chosen else []
-
-    def _show_items(self, _: tk.Event | None = None) -> None:
-        """Show the items of the chosen group."""
-        # Hide the others instead of removing them, so that they keep what was chosen.
-        for items in self._items.values():
-            items.pack_forget()
-
-        group = self._group.read()
-        names = self._groups[group]
-
-        if group not in self._items:
-            if self._group.current() == 0:
-                # Items without a group have nothing in common, so only one can be
-                # chosen.
-                self._items[group] = dropdown = DropdownBox(self, width=WIDTH)
-                dropdown.show(str(next(iter(self._value), "")), {"": "", **names})
-            else:
-                self._items[group] = checklist = ChecklistBox(self)
-                checklist.show(self._value, names)
-
-        self._items[group].pack(fill="x")
-
-        # Tell the input that something was chosen, so that it checks again.
-        self.event_generate("<<ComboboxSelected>>")
+        # Tk ignores a height of 0.
+        self._list.configure(height=max(bottom, 1))
 
 
 def make_box(
     parent: tk.Misc,
     field: FieldSchema,
     value: Any,
-    groups: Groups | None,
-) -> TextBox | TextareaBox | DropdownBox | GroupedBox:
+    choices: Mapping[int, str] | None,
+) -> TextBox | TextareaBox | DropdownBox | PickerBox:
     """Make the kind of box that suits a field, and fill it in.
 
     Args:
         parent: The widget to put it in.
         field: The schema of the field.
         value: The value to start with.
-        groups: The items to choose from, if the field refers to any.
+        choices: The names to choose from, by id, if the field refers to others.
 
     Returns:
         The box.
     """
-    if groups is not None and field.type == "array":
-        grouped = GroupedBox(parent)
-        grouped.show(value, groups)
-        return grouped
+    if choices is not None and field.type == "array":
+        picker = PickerBox(parent)
+        picker.show(value, choices)
+        return picker
 
-    if groups is not None:
+    if choices is not None:
         dropdown = DropdownBox(parent, width=WIDTH)
-        names = {key: name for group in groups.values() for key, name in group.items()}
-        dropdown.show(str(value), {"": "", **names})
+        dropdown.show(str(value), {"": "", **choices})
         return dropdown
 
     kind = TextareaBox if (field.max_length or 0) > WIDTH else TextBox

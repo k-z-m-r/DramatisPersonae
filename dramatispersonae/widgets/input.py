@@ -1,6 +1,7 @@
 """The input for one field."""
 
 import tkinter as tk
+from collections.abc import Mapping
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
@@ -8,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.style import LABEL_FONT, SMALL
-from dramatispersonae.widgets.boxes import Groups, make_box
+from dramatispersonae.widgets.boxes import make_box
 from dramatispersonae.widgets.caption import Caption
 
 
@@ -20,7 +21,7 @@ class Input(ttk.Frame):
         model: type[BaseModel],
         key: str,
         value: object,
-        groups: Groups | None,
+        choices: Mapping[int, str] | None,
     ) -> None:
         """Lay out the caption, box and error.
 
@@ -28,7 +29,7 @@ class Input(ttk.Frame):
             model: The model that the field belongs to.
             key: The field's name.
             value: The value to start with.
-            groups: The items to choose from, if the field refers to any.
+            choices: The names to choose from, by id, if the field refers to others.
         """
         self._model = model
         self._key = key
@@ -39,7 +40,7 @@ class Input(ttk.Frame):
         caption.show(field)
         caption.pack(anchor="w")
 
-        self._box = make_box(self, field, value, groups)
+        self._box = make_box(self, field, value, choices)
         self._box.pack(fill="x", pady=(SMALL, 0))
 
         # Opening a dropdown's list counts as leaving it, so check again after a choice.
@@ -49,7 +50,7 @@ class Input(ttk.Frame):
         self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
 
-    def read(self) -> str | list[str]:
+    def read(self) -> str | list[int]:
         """Read what was entered.
 
         Returns:
