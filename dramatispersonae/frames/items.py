@@ -18,7 +18,7 @@ from dramatispersonae.widgets.info import Info
 from dramatispersonae.widgets.table import Table
 
 
-class Page(ttk.Frame):
+class Items(ttk.Frame):
     """A table, info and form for one kind of item."""
 
     def show(

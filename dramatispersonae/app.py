@@ -5,6 +5,7 @@ from typing import Any, override
 
 import ttkbootstrap as ttk
 
+from dramatispersonae.frames.items import Items
 from dramatispersonae.frames.landing import Landing
 from dramatispersonae.frames.settings import SettingsPage
 from dramatispersonae.images import load_logo
@@ -12,11 +13,10 @@ from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
 from dramatispersonae.models.series import Series
-from dramatispersonae.preferences import load_preferences
 from dramatispersonae.schema import parse_schema
+from dramatispersonae.settings import load_settings
 from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
-from dramatispersonae.widgets.page import Page
 
 # Each gets a button on the landing page, from top to bottom. The button shows the
 # model's title, which is its class name unless `model_config` sets one. The first field
@@ -44,7 +44,7 @@ class App(ttk.App):
         # Tk on Windows only uses the 16 and 32 pixel icons.
         self.iconphoto(True, load_logo(32), load_logo(16))
 
-        apply_style(self, load_preferences().mode)
+        apply_style(self, load_settings().mode)
         add_text_menu(self)
 
         self._stores = {parse_schema(model).title: Store(model) for model in MODELS}
@@ -57,7 +57,7 @@ class App(ttk.App):
         """Show the landing page."""
         landing = Landing(self)
         landing.show(
-            {title: partial(self._show_page, title) for title in self._stores},
+            {title: partial(self._show_items, title) for title in self._stores},
             open_settings=self._show_settings,
         )
         self._switch_to(landing)
@@ -68,13 +68,13 @@ class App(ttk.App):
         page.show(go_home=self._show_landing)
         self._switch_to(page)
 
-    def _show_page(self, title: str) -> None:
+    def _show_items(self, title: str) -> None:
         """Show the page for one kind of item.
 
         Args:
             title: The title of the items' model.
         """
-        page = Page(self)
+        page = Items(self)
         page.show(title, self._stores, go_home=self._show_landing)
         self._switch_to(page)
 
