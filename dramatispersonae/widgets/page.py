@@ -7,6 +7,7 @@ from typing import Any
 import ttkbootstrap as ttk
 from pydantic import BaseModel
 
+from dramatispersonae.models.book import write_placement
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE
@@ -154,10 +155,34 @@ class Page(ttk.Frame):
             The names, by the field's name and the other item's id.
         """
         return {
-            key: self._stores[field.reference].list_names()
+            key: self._list_books()
+            if field.reference == "Books"
+            else self._stores[field.reference].list_names()
             for key, field in self._schema.fields.items()
             if field.reference in self._stores
         }
+
+    def _list_books(self) -> dict[int, str]:
+        """List every book with its series, such as "Golden Son (Red Rising #2)".
+
+        Returns:
+            What to call each book, by its id, sorted by series and then placement.
+        """
+        books: dict[int, Any] = self._stores["Books"].list_items()
+        all_series = self._stores["Series"].list_names()
+
+        rows = []
+        for book_id, book in books.items():
+            label = book.name
+            # Not every book has a series, and it may have been deleted.
+            series = all_series.get(book.series, "")
+            if series and book.placement is not None:
+                label += f" ({series} #{write_placement(book.placement)})"
+            elif series:
+                label += f" ({series})"
+            rows.append((series, book.placement or 0, label, book_id))
+
+        return {book_id: label for _, _, label, book_id in sorted(rows)}
 
     def _list_groups(self, title: str) -> Groups:
         """Group items by the first thing they refer to, such as books by their series.
