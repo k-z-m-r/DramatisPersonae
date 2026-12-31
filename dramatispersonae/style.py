@@ -1,10 +1,19 @@
 """The app's font, sizes and colors."""
 
+from enum import StrEnum
 from functools import partial
 from io import BytesIO
 
 import ttkbootstrap as ttk
 from PIL import Image, ImageFilter
+
+
+class Mode(StrEnum):
+    """The ways the whole app can look."""
+
+    LIGHT = "light"
+    DARK = "dark"
+
 
 # Spacing is in points, so it grows with the display's scaling.
 SMALL, MEDIUM, LARGE = "6p", "12p", "24p"
@@ -13,10 +22,10 @@ SMALL, MEDIUM, LARGE = "6p", "12p", "24p"
 # errors. ttkbootstrap has these names in every theme, and `COLORS` gives them ours.
 PAGE, TITLE, ERROR = "@light", "success", "warning"
 
-# The colors of each theme that ttkbootstrap shouldn't work out by itself.
+# The colors of each mode that ttkbootstrap shouldn't work out by itself.
 COLORS = {
-    "light": {"light": "#e9eee8", "success": "#306448", "warning": "#8f1e18"},
-    "dark": {
+    Mode.LIGHT: {"light": "#e9eee8", "success": "#306448", "warning": "#8f1e18"},
+    Mode.DARK: {
         "light": "#141a17",
         "success": "#a9c7b6",
         "warning": "#e08a80",
@@ -29,7 +38,7 @@ COLORS = {
 }
 
 # The color of scrollbars, and the one they turn under the mouse.
-BARS = {"light": ("#c5d0c8", "#9fb0a3"), "dark": ("#46524b", "#6a7a70")}
+BARS = {Mode.LIGHT: ("#c5d0c8", "#9fb0a3"), Mode.DARK: ("#46524b", "#6a7a70")}
 
 # How far the shadow of a card reaches.
 SHADOW = "9p"
@@ -65,7 +74,7 @@ def apply_style(window: ttk.App) -> None:
         dark={"background": "#1f2823", "foreground": "#e3e9e5"},
     )
     for definition in theme.to_definitions():
-        for name, color in COLORS[definition.mode].items():
+        for name, color in COLORS[Mode(definition.mode)].items():
             definition.colors.set(name, color)
         window.style.register_theme(definition)
 
@@ -116,7 +125,7 @@ def _style_scrollbars(window: ttk.App, style: ttk.Style) -> None:
     """
     # The bar is a picture, which Tk repeats to make it longer but never makes shorter.
     width, height = window.winfo_pixels("4.5p"), window.winfo_pixels(LARGE)
-    bar, hover = BARS[style.theme_mode or "light"]
+    bar, hover = BARS[Mode(style.theme_mode)]
     for name, color in (
         ("bar", bar),
         ("bar-hover", hover),

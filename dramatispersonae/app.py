@@ -6,7 +6,8 @@ from typing import Any, override
 import ttkbootstrap as ttk
 
 from dramatispersonae.frames.landing import Landing
-from dramatispersonae.logo import load_logo
+from dramatispersonae.frames.settings import SettingsPage
+from dramatispersonae.images import load_logo
 from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
@@ -54,8 +55,17 @@ class App(ttk.App):
     def _show_landing(self) -> None:
         """Show the landing page."""
         landing = Landing(self)
-        landing.show({title: partial(self._show_page, title) for title in self._stores})
+        landing.show(
+            {title: partial(self._show_page, title) for title in self._stores},
+            open_settings=self._show_settings,
+        )
         self._switch_to(landing)
+
+    def _show_settings(self) -> None:
+        """Show the settings."""
+        page = SettingsPage(self)
+        page.show(go_home=self._show_landing)
+        self._switch_to(page)
 
     def _show_page(self, title: str) -> None:
         """Show the page for one kind of item.
