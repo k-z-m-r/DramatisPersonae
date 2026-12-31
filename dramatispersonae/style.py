@@ -47,6 +47,7 @@ def apply_style(window: ttk.App) -> None:
 
     _style_tables(window)
     _style_cards(window)
+    _style_scrollbars(window)
 
 
 def _style_cards(window: ttk.App) -> None:
@@ -75,6 +76,42 @@ def _style_cards(window: ttk.App) -> None:
 
     window.style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     window.style.layout("Highlight.TFrame", [])
+
+
+def _style_scrollbars(window: ttk.App) -> None:
+    """Make scrollbars slim and pale, and hide them when everything fits.
+
+    Args:
+        window: The app's main window.
+    """
+    # The bar is a picture, which Tk repeats to make it longer but never makes shorter.
+    width, height = window.winfo_pixels("4.5p"), window.winfo_pixels(LARGE)
+    for name, color in (
+        ("bar", "#c5d0c8"),
+        ("bar-hover", "#9fb0a3"),
+        ("bar-hidden", window.style.colors.bg),
+    ):
+        window.tk.call("image", "create", "photo", name)
+        window.tk.call(name, "put", color, "-to", 0, 0, width, height)
+
+    # Tk disables a scrollbar when there is nothing to scroll.
+    window.style.element_create(
+        "Bar.thumb",
+        "image",
+        "bar",
+        ("disabled", "bar-hidden"),
+        ("active", "bar-hover"),
+        ("pressed", "bar-hover"),
+    )
+    window.style.layout(
+        "Vertical.TScrollbar",
+        [
+            (
+                "Vertical.Scrollbar.trough",
+                {"sticky": "ns", "children": [("Bar.thumb", {"sticky": "nswe"})]},
+            )
+        ],
+    )
 
 
 def _style_tables(window: ttk.App) -> None:
