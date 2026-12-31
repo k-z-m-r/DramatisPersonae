@@ -50,11 +50,12 @@ FONT, TITLE_FAMILY = "Segoe UI", "Palatino Linotype"
 TITLE_FONT, LABEL_FONT = "TkCaptionFont", "TkHeadingFont"
 
 
-def apply_style(window: ttk.App) -> None:
+def apply_style(window: ttk.App, mode: Mode) -> None:
     """Set the look of every widget, including ones added later.
 
     Args:
         window: The app's main window.
+        mode: The mode to start in.
     """
     ttk.Fonts.set_global_family(FONT)
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
@@ -82,7 +83,7 @@ def apply_style(window: ttk.App) -> None:
     for restyle in (_style_tables, _style_cards, _style_scrollbars):
         window.style.on_theme_change(partial(restyle, window), call_now=False)
 
-    window.style.theme_use("book-light")
+    window.style.theme_use(f"book-{mode}")
 
 
 def _style_cards(window: ttk.App, style: ttk.Style) -> None:

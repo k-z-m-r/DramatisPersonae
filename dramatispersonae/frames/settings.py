@@ -5,6 +5,7 @@ from collections.abc import Callable
 import ttkbootstrap as ttk
 
 from dramatispersonae.images import load_preview
+from dramatispersonae.preferences import load_preferences, save_preferences
 from dramatispersonae.style import LABEL_FONT, LARGE, MEDIUM, PAGE, Mode
 from dramatispersonae.widgets.header import Header
 
@@ -33,7 +34,8 @@ class SettingsPage(ttk.Frame):
         )
         hint.pack(anchor="w", pady=(0, MEDIUM))
 
-        self._mode = ttk.StringVar(self, ttk.Style.get_instance().theme_mode)
+        self._preferences = load_preferences()
+        self._mode = ttk.StringVar(self, self._preferences.mode)
 
         # Tkinter doesn't keep images alive, so the page has to.
         height = self.winfo_pixels("96p")
@@ -53,5 +55,7 @@ class SettingsPage(ttk.Frame):
             choice.pack(side="left", padx=(0, MEDIUM))
 
     def _switch(self) -> None:
-        """Switch to the mode that was picked."""
+        """Switch to the mode that was picked, and remember it."""
         ttk.Style.get_instance().theme_mode = self._mode.get()
+        self._preferences.mode = Mode(self._mode.get())
+        save_preferences(self._preferences)

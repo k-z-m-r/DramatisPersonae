@@ -12,6 +12,7 @@ from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
 from dramatispersonae.models.series import Series
+from dramatispersonae.preferences import load_preferences
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.store import Store
 from dramatispersonae.style import apply_style
@@ -43,7 +44,7 @@ class App(ttk.App):
         # Tk on Windows only uses the 16 and 32 pixel icons.
         self.iconphoto(True, load_logo(32), load_logo(16))
 
-        apply_style(self)
+        apply_style(self, load_preferences().mode)
         add_text_menu(self)
 
         self._stores = {parse_schema(model).title: Store(model) for model in MODELS}

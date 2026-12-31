@@ -7,3 +7,6 @@ __pycache__/
 
 # Ruff
 .ruff_cache/
+
+# The app's preferences
+preferences.json
