@@ -1,0 +1,42 @@
+"""The landing page."""
+
+from collections.abc import Callable, Mapping
+
+import ttkbootstrap as ttk
+
+from dramatispersonae.logo import load_logo
+from dramatispersonae.style import LARGE, MEDIUM, SMALL, TITLE_FONT
+
+
+class Landing(ttk.Frame):
+    """The first page, showing what the app is."""
+
+    def show(self, buttons: Mapping[str, Callable[[], None]]) -> None:
+        """Lay out the logo, name, tagline and buttons.
+
+        Args:
+            buttons: What each button does, by its text, from top to bottom.
+        """
+        content = ttk.Frame(self)
+        content.pack(expand=True)
+
+        # Tkinter doesn't keep images alive, so the page has to.
+        self._logo = load_logo(self.winfo_pixels("48p"))
+        ttk.Label(content, image=self._logo).pack()
+
+        name = ttk.Label(content, text="DramatisPersonae", font=TITLE_FONT)
+        name.pack(pady=(MEDIUM, 0))
+
+        tagline = ttk.Label(
+            content,
+            text="Track the characters, families and factions"
+            " in your favorite book series.",
+            bootstyle="secondary",
+        )
+        tagline.pack(pady=(SMALL, LARGE))
+
+        for text, command in buttons.items():
+            button = ttk.Button(
+                content, text=text, command=command, bootstyle="primary", width=16
+            )
+            button.pack(pady=(0, SMALL))
