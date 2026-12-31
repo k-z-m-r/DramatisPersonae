@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.style import MEDIUM, PAGE, SHADOW, SMALL, TITLE_FONT
+from dramatispersonae.style import MEDIUM, PAGE, SHADOW, SMALL, TITLE, TITLE_FONT
 
 
 class Header(ttk.Frame):
@@ -40,6 +40,6 @@ class Header(ttk.Frame):
 
         if title:
             label = ttk.Label(
-                self, text=title, font=TITLE_FONT, bootstyle=f"primary {PAGE}"
+                self, text=title, font=TITLE_FONT, bootstyle=f"{TITLE} {PAGE}"
             )
             label.pack(anchor="w", pady=(0, MEDIUM))
