@@ -1,6 +1,6 @@
 [project]
 name = "dramatis-personae"
-version = "0.2.0"
+version = "0.3.0"
 description = "Track the characters, families and factions in your favorite book series, and explore how they connect in an interactive generational tree."
 authors = [
     { name = "Jeremy Kazimer" },
