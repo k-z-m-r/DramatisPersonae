@@ -8,7 +8,7 @@ from pydantic import BaseModel, ValidationError
 
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
-from dramatispersonae.style import LABEL_FONT, SMALL
+from dramatispersonae.style import ERROR, LABEL_FONT, SMALL
 from dramatispersonae.widgets.input import Input
 
 
@@ -44,14 +44,14 @@ class Form(ttk.Frame):
 
         for text, command, style in (
             ("Save", self._save, "primary"),
-            ("Cancel", on_cancel, "neutral outline"),
+            ("Cancel", on_cancel, "neutral"),
         ):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))
 
         # For rules that no single input breaks, such as two fields that must differ. It
         # also points out the other errors, which may be scrolled out of sight.
-        self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
+        self._error = ttk.Label(self, bootstyle=ERROR, font=LABEL_FONT)
         self._error.pack(side="left")
 
     def _save(self) -> None:

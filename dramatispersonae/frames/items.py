@@ -18,7 +18,7 @@ from dramatispersonae.widgets.info import Info
 from dramatispersonae.widgets.table import Table
 
 
-class Page(ttk.Frame):
+class Items(ttk.Frame):
     """A table, info and form for one kind of item."""
 
     def show(
@@ -45,8 +45,8 @@ class Page(ttk.Frame):
         header = Header(self)
         header.show(
             self._schema.title,
-            ("Home", self._go_home),
-            ("New", self._show_form, "primary"),
+            ("Home", "house-door-fill", self._go_home),
+            ("New", "plus-lg", self._show_form, "primary"),
         )
         header.pack(fill="x")
 
@@ -72,9 +72,9 @@ class Page(ttk.Frame):
         header = Header(self)
         header.show(
             "",
-            ("Back", self._show_table),
-            ("Delete", partial(self._delete, item_id), "danger"),
-            ("Edit", partial(self._show_form, item_id), "primary"),
+            ("Back", "arrow-left", self._show_table),
+            ("Delete", "trash3-fill", partial(self._delete, item_id), "danger"),
+            ("Edit", "pencil-fill", partial(self._show_form, item_id), "primary"),
         )
         header.pack(fill="x")
 
@@ -104,7 +104,7 @@ class Page(ttk.Frame):
         self._clear()
 
         header = Header(self)
-        header.show(title, ("Back", go_back))
+        header.show(title, ("Back", "arrow-left", go_back))
         header.pack(fill="x")
 
         # A form can be taller than the window.

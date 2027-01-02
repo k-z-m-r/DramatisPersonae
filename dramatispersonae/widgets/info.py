@@ -6,7 +6,7 @@ from typing import Any
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import ModelSchema
-from dramatispersonae.style import LABEL_FONT, SMALL, TITLE_FONT
+from dramatispersonae.style import LABEL_FONT, SMALL, TITLE, TITLE_FONT
 
 
 class Info(ttk.ScrolledText):
@@ -22,7 +22,7 @@ class Info(ttk.ScrolledText):
         text = self.text
         colors = ttk.Style.get_instance().colors
         text.tag_configure(
-            "title", font=TITLE_FONT, foreground=colors.primary, spacing1=SMALL
+            "title", font=TITLE_FONT, foreground=colors.get(TITLE), spacing1=SMALL
         )
         text.tag_configure("label", font=LABEL_FONT, spacing1="18p", spacing3="3p")
         text.tag_configure("muted", foreground=colors.secondary)

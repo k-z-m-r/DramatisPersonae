@@ -12,7 +12,6 @@ class FieldSchema(NamedTuple):
     description: str  # Empty if it has none.
     type: str  # Such as "string" or "array". Empty if it has none.
     required: bool
-    min_length: int | None
     max_length: int | None
     reference: str  # The title of what it refers to, or empty.
 
@@ -55,7 +54,6 @@ def parse_schema(model: type[BaseModel]) -> ModelSchema:
             description=merged.get("description", ""),
             type=merged.get("type", ""),
             required=key in schema.get("required", []),
-            min_length=merged.get("minLength"),
             max_length=merged.get("maxLength"),
             reference=target.get("title", ""),
         )

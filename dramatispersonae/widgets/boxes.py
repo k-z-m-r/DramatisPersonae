@@ -149,15 +149,14 @@ class PickerBox(ttk.Frame):
         for item_id in self.read():
             chip = ttk.Frame(self._list, bootstyle=PAGE)
             remove = partial(self._remove, item_id)
-            button = ttk.Button(
-                chip, text="×", command=remove, bootstyle=f"link {PAGE}"
-            )
+            button = ttk.Button(chip, command=remove, bootstyle=f"ghost {PAGE}")
+            ttk.apply_icon(button, "x-lg", size=10, icon_only=True)
             button.pack(side="right")
             room = edge - button.winfo_reqwidth() - gap
             label = ttk.Label(
                 chip, text=self._choices[item_id], wraplength=room, bootstyle=PAGE
             )
-            label.pack(side="left", padx=(gap, 0))
+            label.pack(side="left", padx=(gap, 0), pady="3p")
 
             # Work out its size now, to see if it still fits on this line.
             chip.update_idletasks()

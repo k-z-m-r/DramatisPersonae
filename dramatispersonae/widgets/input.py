@@ -8,7 +8,7 @@ from pydantic import BaseModel, ValidationError
 
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
-from dramatispersonae.style import LABEL_FONT, SMALL
+from dramatispersonae.style import ERROR, LABEL_FONT, SMALL
 from dramatispersonae.widgets.boxes import make_box
 from dramatispersonae.widgets.caption import Caption
 
@@ -47,7 +47,7 @@ class Input(ttk.Frame):
         for sequence in ("<FocusOut>", "<<ComboboxSelected>>"):
             self._box.bind(sequence, self._check)
 
-        self._error = ttk.Label(self, bootstyle="danger", font=LABEL_FONT)
+        self._error = ttk.Label(self, bootstyle=ERROR, font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
 
     def read(self) -> str | list[int]:
