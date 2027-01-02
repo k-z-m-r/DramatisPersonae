@@ -10,12 +10,14 @@ Keeps everything in a database, so it is still there after the app closes.
 
 ### Added
 
-- Series, books and characters are saved in `dramatispersonae.db`, a SQLite file in the project folder.
+- Series, books and characters are saved in `dramatispersonae.db`, a SQLite file in the new `data` folder.
 - Duplicates are refused, with a message below the field: two series with the same name, two books with the same name and author, or two books with the same placement in a series.
 
 ### Changed
 
 - Deleting a series also clears the placement of its books.
+- The settings page is now called Preferences.
+- `settings.json` is now `preferences.json`, in the `data` folder. Move and rename yours to keep your choice of mode.
 
 ## [0.2.0] - 2027-01-01
 

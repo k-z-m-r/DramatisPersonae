@@ -5,8 +5,7 @@ from pathlib import Path
 from sqlalchemy import event
 from sqlmodel import Session, SQLModel, create_engine
 
-# In the project folder, where Git ignores it.
-PATH = Path(__file__).parents[1] / "dramatispersonae.db"
+PATH = Path(__file__).parents[1] / "data" / "dramatispersonae.db"
 
 
 def open_database() -> Session:

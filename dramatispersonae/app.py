@@ -8,13 +8,13 @@ import ttkbootstrap as ttk
 from dramatispersonae.database import open_database
 from dramatispersonae.frames.items import Item, Items
 from dramatispersonae.frames.landing import Landing
-from dramatispersonae.frames.settings import SettingsPage
+from dramatispersonae.frames.preferences import PreferencesPage
 from dramatispersonae.images import load_logo
 from dramatispersonae.menu import add_text_menu
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
 from dramatispersonae.models.series import Series
-from dramatispersonae.settings import load_settings
+from dramatispersonae.preferences import load_preferences
 from dramatispersonae.style import apply_style
 
 # Each gets a button on the landing page, from top to bottom, and a page with the same
@@ -46,7 +46,7 @@ class App(ttk.App):
         # Tk on Windows only uses the 16 and 32 pixel icons.
         self.iconphoto(True, load_logo(32), load_logo(16))
 
-        apply_style(self, load_settings().mode)
+        apply_style(self, load_preferences().mode)
         add_text_menu(self)
 
         # Every page reads and writes through the same session.
@@ -61,13 +61,13 @@ class App(ttk.App):
         landing = Landing(self)
         landing.show(
             {title: partial(self._show_items, title) for title in MODELS},
-            open_settings=self._show_settings,
+            open_preferences=self._show_preferences,
         )
         self._switch_to(landing)
 
-    def _show_settings(self) -> None:
-        """Show the settings."""
-        page = SettingsPage(self)
+    def _show_preferences(self) -> None:
+        """Show the preferences."""
+        page = PreferencesPage(self)
         page.show(go_home=self._show_landing)
         self._switch_to(page)
 
