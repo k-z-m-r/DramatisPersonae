@@ -1,20 +1,20 @@
-"""The settings page."""
+"""The preferences page."""
 
 from collections.abc import Callable
 
 import ttkbootstrap as ttk
 
 from dramatispersonae.images import load_preview
-from dramatispersonae.settings import load_settings, save_settings
+from dramatispersonae.preferences import load_preferences, save_preferences
 from dramatispersonae.style import LABEL_FONT, LARGE, MEDIUM, PAGE, Mode
 from dramatispersonae.widgets.header import Header
 
 
-class SettingsPage(ttk.Frame):
+class PreferencesPage(ttk.Frame):
     """What the user can change about the app."""
 
     def show(self, go_home: Callable[[], None]) -> None:
-        """Lay out the settings.
+        """Lay out the preferences.
 
         Args:
             go_home: Called by the Home button.
@@ -22,7 +22,7 @@ class SettingsPage(ttk.Frame):
         self.configure(padding=self.winfo_pixels(LARGE), bootstyle=PAGE)
 
         header = Header(self)
-        header.show("Settings", ("Home", "house-door-fill", go_home))
+        header.show("Preferences", ("Home", "house-door-fill", go_home))
         header.pack(fill="x")
 
         card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("24p"))
@@ -34,8 +34,8 @@ class SettingsPage(ttk.Frame):
         )
         hint.pack(anchor="w", pady=(0, MEDIUM))
 
-        self._settings = load_settings()
-        self._mode = ttk.StringVar(self, self._settings.mode)
+        self._preferences = load_preferences()
+        self._mode = ttk.StringVar(self, self._preferences.mode)
 
         # Tkinter doesn't keep images alive, so the page has to.
         height = self.winfo_pixels("96p")
@@ -57,5 +57,5 @@ class SettingsPage(ttk.Frame):
     def _switch(self) -> None:
         """Switch to the mode that was picked, and remember it."""
         ttk.Style.get_instance().theme_mode = self._mode.get()
-        self._settings.mode = Mode(self._mode.get())
-        save_settings(self._settings)
+        self._preferences.mode = Mode(self._mode.get())
+        save_preferences(self._preferences)

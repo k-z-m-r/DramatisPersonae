@@ -3,10 +3,11 @@
 import tkinter as tk
 from collections.abc import Callable, Mapping
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.schema import ModelSchema
+from dramatispersonae.schema import FieldSchema
 from dramatispersonae.widgets.cells import Cells
 
 
@@ -15,20 +16,20 @@ class Table(ttk.Frame):
 
     def show(
         self,
-        schema: ModelSchema,
-        rows: Mapping[int, Mapping[str, Any]],
-        on_open: Callable[[int], None],
+        fields: Mapping[str, FieldSchema],
+        rows: Mapping[UUID, Mapping[str, Any]],
+        on_open: Callable[[UUID], None],
     ) -> None:
         """Lay out the table and its scrollbar.
 
         Args:
-            schema: The schema of the items' model.
+            fields: The schema of each field, by its name.
             rows: The values of each item, by the item's id and the field's name.
             on_open: Called with the id of an item when its row is clicked.
         """
         self._tree = tree = ttk.Treeview(
             self,
-            columns=list(schema.fields),
+            columns=list(fields),
             show="headings",
             selectmode="browse",
         )
@@ -47,7 +48,7 @@ class Table(ttk.Frame):
         self.columnconfigure(1, weight=1)
         self.rowconfigure(1, weight=1)
 
-        for key, field in schema.fields.items():
+        for key, field in fields.items():
             tree.heading(key, text=field.title, anchor="w")
             # Columns grow to fill the table but never shrink to fit it, so start small.
             tree.column(key, width=1)
@@ -57,7 +58,7 @@ class Table(ttk.Frame):
 
         # The rows start out empty, and `Cells` fills them in.
         for item_id in rows:
-            tree.insert("", "end", iid=item_id)
+            tree.insert("", "end", iid=str(item_id))
 
         Cells(tree, rows)
 
@@ -76,7 +77,7 @@ class Table(ttk.Frame):
 
         tree.bind("<ButtonRelease-1>", lambda event: self._open_row(event, on_open))
 
-    def _open_row(self, event: tk.Event, on_open: Callable[[int], None]) -> str | None:
+    def _open_row(self, event: tk.Event, on_open: Callable[[UUID], None]) -> str | None:
         """Open a row if the click started and ended on it.
 
         Args:
@@ -90,7 +91,7 @@ class Table(ttk.Frame):
         on_cell = self._tree.identify_region(event.x, event.y) == "cell"
 
         if on_cell and row in self._tree.selection():
-            on_open(int(row))
+            on_open(UUID(row))
             # Opening a row removes the table, so Tk must not go on with the click.
             return "break"
 

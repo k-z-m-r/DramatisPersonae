@@ -4,6 +4,7 @@ import tkinter as tk
 from collections.abc import Collection, Mapping
 from functools import partial
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
 
@@ -59,17 +60,17 @@ class TextareaBox(ttk.Text):
 class DropdownBox(ttk.Combobox):
     """A box to choose one thing from a list."""
 
-    def show(self, value: str, choices: Mapping[Any, str]) -> None:
+    def show(self, value: Any, choices: Mapping[Any, str]) -> None:
         """Fill in the box.
 
         Args:
             value: The id to start with.
             choices: The names to choose from, by id.
         """
-        self._ids = [*map(str, choices)]
+        self._ids = [*choices]
         self.configure(values=[*choices.values()], state="readonly")
 
-        # What it refers to may have been deleted.
+        # A picker passes nothing, since what it holds is listed below it.
         if value in self._ids:
             self.current(self._ids.index(value))
 
@@ -78,7 +79,7 @@ class DropdownBox(ttk.Combobox):
         for sequence in ("<MouseWheel>", "<TouchpadScroll>"):
             self.unbind_class("TCombobox", sequence)
 
-    def read(self) -> str:
+    def read(self) -> Any:
         """Read what was chosen.
 
         Returns:
@@ -92,7 +93,7 @@ class DropdownBox(ttk.Combobox):
 class PickerBox(ttk.Frame):
     """A dropdown that adds to a list, with a button to remove each thing in it."""
 
-    def show(self, value: Collection[int], choices: Mapping[int, str]) -> None:
+    def show(self, value: Collection[UUID], choices: Mapping[UUID, str]) -> None:
         """Lay out the dropdown and the list.
 
         Args:
@@ -110,7 +111,7 @@ class PickerBox(ttk.Frame):
         self._list.pack(fill="x")
         self._show_list()
 
-    def read(self) -> list[int]:
+    def read(self) -> list[UUID]:
         """Read what is in the list.
 
         Returns:
@@ -120,11 +121,11 @@ class PickerBox(ttk.Frame):
 
     def _add(self, _: tk.Event) -> None:
         """Add what was chosen in the dropdown, and clear the dropdown."""
-        self._chosen.add(int(self._dropdown.read()))
+        self._chosen.add(self._dropdown.read())
         self._dropdown.set("")
         self._show_list()
 
-    def _remove(self, item_id: int) -> None:
+    def _remove(self, item_id: UUID) -> None:
         """Take something off the list.
 
         Args:
@@ -174,7 +175,7 @@ def make_box(
     parent: tk.Misc,
     field: FieldSchema,
     value: Any,
-    choices: Mapping[int, str] | None,
+    choices: Mapping[UUID, str] | None,
 ) -> TextBox | TextareaBox | DropdownBox | PickerBox:
     """Make the kind of box that suits a field, and fill it in.
 
@@ -194,7 +195,7 @@ def make_box(
 
     if choices is not None:
         dropdown = DropdownBox(parent, width=WIDTH)
-        dropdown.show(str(value), {"": "", **choices})
+        dropdown.show(value, {"": "", **choices})
         return dropdown
 
     kind = TextareaBox if (field.max_length or 0) > WIDTH else TextBox

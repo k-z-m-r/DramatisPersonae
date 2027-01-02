@@ -14,19 +14,19 @@ class Landing(ttk.Frame):
     def show(
         self,
         buttons: Mapping[str, Callable[[], None]],
-        open_settings: Callable[[], None],
+        open_preferences: Callable[[], None],
     ) -> None:
         """Lay out the logo, name, tagline and buttons, with a cog in the corner.
 
         Args:
             buttons: What each button does, by its text, from top to bottom.
-            open_settings: Called by the cog.
+            open_preferences: Called by the cog.
         """
         self.configure(bootstyle=PAGE)
 
-        cog = ttk.Button(self, command=open_settings, bootstyle=f"neutral {PAGE}")
+        cog = ttk.Button(self, command=open_preferences, bootstyle=f"neutral {PAGE}")
         ttk.apply_icon(cog, "gear-fill", size=20, icon_only=True)
-        ttk.ToolTip(cog, text="Settings", bootstyle="inverse secondary")
+        ttk.ToolTip(cog, text="Preferences", bootstyle="inverse secondary")
         edge = self.winfo_pixels(LARGE)
         cog.place(relx=1, x=-edge, y=edge, anchor="ne")
 
