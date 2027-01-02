@@ -1,7 +1,9 @@
-"""The wording of validation errors and refused duplicates."""
+"""The wording of validation and database errors."""
+
+import re
 
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
 # Any other type of error keeps Pydantic's own wording.
 MESSAGES = {
@@ -13,21 +15,8 @@ MESSAGES = {
     "value_error": "{error}",
 }
 
-# What SQLite says about a duplicate, and what to show on which field instead.
-DUPLICATES = {
-    "UNIQUE constraint failed: series.name": {
-        "name": "Another series already has this name."
-    },
-    "UNIQUE constraint failed: book.name, book.author": {
-        "name": "This author already has a book with this name."
-    },
-    "UNIQUE constraint failed: book.series_id, book.placement": {
-        "placement": "Another book already has this place in the series."
-    },
-}
 
-
-def explain(invalid: ValidationError | IntegrityError) -> dict[str, str]:
+def explain(invalid: ValidationError | DBAPIError) -> dict[str, str]:
     """Put what Pydantic or the database found wrong in friendlier words.
 
     Args:
@@ -36,10 +25,18 @@ def explain(invalid: ValidationError | IntegrityError) -> dict[str, str]:
     Returns:
         A message for each field, by its name, or by "" if it is about no single field.
     """
-    # The database only says which rule was broken. Any other rule keeps its wording.
-    if isinstance(invalid, IntegrityError):
-        refusal = str(invalid.orig)
-        return DUPLICATES.get(refusal, {"": refusal})
+    if isinstance(invalid, DBAPIError):
+        problem = str(invalid.orig)
+
+        # Anything but a duplicate keeps the database's own wording.
+        if not problem.startswith("UNIQUE"):
+            return {"": problem}
+
+        # SQLite only names the columns, such as "book.name, book.author".
+        columns = re.findall(r"(\w+)\.(\w+)", problem)
+        table, key = columns[0]
+        names = " and ".join(column.removesuffix("_id") for _, column in columns)
+        return {key: f"Another {table} already has this {names}."}
 
     messages = {}
     for error in invalid.errors():

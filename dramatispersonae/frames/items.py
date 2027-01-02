@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import ttkbootstrap as ttk
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session, col, select
 
 from dramatispersonae.models.book import Book
@@ -158,11 +158,11 @@ class Items(ttk.Frame):
         if item_id is not None:
             item.id = item_id
 
-        # The session has to be rolled back before it can be used after a duplicate.
+        # After an error, the session has to be rolled back before it can be used again.
         try:
             self._session.merge(item)
             self._session.commit()
-        except IntegrityError:
+        except DBAPIError:
             self._session.rollback()
             raise
 
@@ -187,8 +187,12 @@ class Items(ttk.Frame):
                     book.placement = None
 
             # Links to it are cleared along with it.
-            self._session.delete(item)
-            self._session.commit()
+            try:
+                self._session.delete(item)
+                self._session.commit()
+            except DBAPIError:
+                self._session.rollback()
+                raise
 
             self._show_table()
 
@@ -228,16 +232,11 @@ class Items(ttk.Frame):
         """
         values = item.model_dump(exclude_none=True)
 
-        # A book shows the name of its series.
-        if isinstance(item, Book) and item.series:
-            values["series_id"] = item.series.name
-
-        # A character shows its books, in the same order as the dropdown.
-        if isinstance(item, Character):
-            books = choices["book_ids"].items()
-            values["book_ids"] = ", ".join(
-                label for key, label in books if key in values["book_ids"]
-            )
+        # A field refers to one item or to a list, shown in the order of the dropdown.
+        for key in choices.keys() & values.keys():
+            ids = values[key] if isinstance(values[key], list) else [values[key]]
+            names = choices[key].items()
+            values[key] = ", ".join(name for item_id, name in names if item_id in ids)
 
         return values
 

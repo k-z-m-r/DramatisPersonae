@@ -14,22 +14,8 @@ class Book(SQLModel, table=True):
 
     # Empty values never count as duplicates, so many books can have no placement.
     __table_args__ = (
-        UniqueConstraint(
-            "name",
-            "author",
-            info={
-                "title": "Name and author",
-                "description": "An author has only one book with each name.",
-            },
-        ),
-        UniqueConstraint(
-            "series_id",
-            "placement",
-            info={
-                "title": "Series and placement",
-                "description": "A series has only one book in each place.",
-            },
-        ),
+        UniqueConstraint("name", "author"),
+        UniqueConstraint("placement", "series_id"),
     )
 
     id: UUID = Field(
