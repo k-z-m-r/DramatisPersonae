@@ -26,4 +26,5 @@ def open_database() -> Session:
 
     # This never changes a table that already exists.
     SQLModel.metadata.create_all(engine)
+
     return Session(engine)
