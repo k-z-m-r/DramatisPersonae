@@ -2,19 +2,20 @@
 
 from pathlib import Path
 
-from sqlalchemy import event
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy import Engine, NullPool, event
+from sqlmodel import SQLModel, create_engine
 
 PATH = Path(__file__).parents[1] / "data" / "dramatispersonae.db"
 
 
-def open_database() -> Session:
-    """Open the database, and add any tables it doesn't have yet.
+def start_database() -> Engine:
+    """Get the database ready when the app starts, adding any tables it lacks.
 
     Returns:
-        The session that reads and writes items.
+        The engine, for sessions to connect with.
     """
-    engine = create_engine(f"sqlite:///{PATH}")
+    # Without a pool, a connection closes as soon as its session does.
+    engine = create_engine(f"sqlite:///{PATH}", poolclass=NullPool)
 
     # SQLite only follows links between tables if asked to, on every connection.
     event.listen(
@@ -26,4 +27,4 @@ def open_database() -> Session:
     # This never changes a table that already exists.
     SQLModel.metadata.create_all(engine)
 
-    return Session(engine)
+    return engine
