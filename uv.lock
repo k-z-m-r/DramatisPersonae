@@ -29,10 +29,11 @@ wheels = [
 
 [[package]]
 name = "dramatis-personae"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 default-groups = []
 dependencies = [
+    { name = "pillow" },
     { name = "pydantic" },
     { name = "ttkbootstrap" },
 ]
@@ -49,6 +50,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "pillow", specifier = "~=13.0.0" },
     { name = "pydantic", specifier = "~=2.14.4" },
     { name = "ttkbootstrap", specifier = "~=2.2.8" },
 ]

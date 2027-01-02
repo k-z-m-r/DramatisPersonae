@@ -23,6 +23,7 @@ class Character(BaseModel):
         max_length=511,
     )
     books: list[BookId] = Field(
+        default=[],
         title="Books",
         description="The books the character is in.",
     )

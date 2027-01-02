@@ -3,7 +3,7 @@
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import FieldSchema
-from dramatispersonae.style import LABEL_FONT, SMALL
+from dramatispersonae.style import ERROR, LABEL_FONT, SMALL
 
 
 class Caption(ttk.Frame):
@@ -15,13 +15,11 @@ class Caption(ttk.Frame):
         Args:
             field: The schema of the field.
         """
-        title = ttk.Label(
-            self, text=field.title, bootstyle="secondary", font=LABEL_FONT
-        )
+        title = ttk.Label(self, text=field.title, font=LABEL_FONT)
         title.pack(side="left")
 
         if field.required:
-            star = ttk.Label(self, text="*", bootstyle="danger", font=LABEL_FONT)
+            star = ttk.Label(self, text="*", bootstyle=ERROR, font=LABEL_FONT)
             star.pack(side="left")
 
         if field.description:

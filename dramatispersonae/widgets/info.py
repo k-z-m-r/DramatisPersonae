@@ -6,7 +6,7 @@ from typing import Any
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import ModelSchema
-from dramatispersonae.style import LABEL_FONT, SMALL, TITLE_FONT
+from dramatispersonae.style import LABEL_FONT, SMALL, TITLE, TITLE_FONT
 
 
 class Info(ttk.ScrolledText):
@@ -20,17 +20,19 @@ class Info(ttk.ScrolledText):
             values: The item's values, by the field's name.
         """
         text = self.text
-        muted = ttk.Style.get_instance().colors.secondary
-        text.tag_configure("title", font=TITLE_FONT, spacing1=SMALL)
+        colors = ttk.Style.get_instance().colors
+        text.tag_configure(
+            "title", font=TITLE_FONT, foreground=colors.get(TITLE), spacing1=SMALL
+        )
         text.tag_configure("label", font=LABEL_FONT, spacing1="18p", spacing3="3p")
-        text.tag_configure("muted", foreground=muted)
+        text.tag_configure("muted", foreground=colors.secondary)
 
         first, *rest = schema.fields
         text.insert("end", values.get(first, ""), "title")
 
         for key in rest:
             label = schema.fields[key].title
-            text.insert("end", f"\n{label}\n", ("label", "muted"))
+            text.insert("end", f"\n{label}\n", "label")
 
             if value := str(values.get(key, "")):
                 text.insert("end", value)

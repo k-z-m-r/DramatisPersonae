@@ -7,7 +7,6 @@ from typing import Any
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import ModelSchema
-from dramatispersonae.style import SMALL
 from dramatispersonae.widgets.cells import Cells
 
 
@@ -36,8 +35,17 @@ class Table(ttk.Frame):
 
         scrollbar = ttk.Scrollbar(self, command=tree.yview)
         tree.configure(yscrollcommand=scrollbar.set)
-        scrollbar.pack(side="right", fill="y", padx=(SMALL, 0))
-        tree.pack(expand=True, fill="both")
+
+        # The rows have the same gap on both sides, and the scrollbar is in the right
+        # one. A blank piece of header above each gap makes the header reach the edges.
+        for column in (0, 2):
+            corner = ttk.Label(self, style="Treeview.Heading")
+            corner.grid(row=0, column=column, sticky="ew")
+
+        tree.grid(row=0, column=1, rowspan=2, sticky="nsew")
+        scrollbar.grid(row=1, column=2, sticky="ns", pady="3p")
+        self.columnconfigure(1, weight=1)
+        self.rowconfigure(1, weight=1)
 
         for key, field in schema.fields.items():
             tree.heading(key, text=field.title, anchor="w")
