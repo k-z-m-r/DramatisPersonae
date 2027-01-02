@@ -10,7 +10,7 @@ help: ## Show this help
 ##@ Python
 # ==============================================================================
 
-.PHONY: python-check python-format python-lint
+.PHONY: python-check python-format python-lint python-test
 
 python-check: ## Type check the code with ty
 	uv run --locked --group dev ty check
@@ -20,6 +20,10 @@ python-format: ## Format the code with Ruff
 
 python-lint: ## Lint the code with Ruff, applying safe fixes
 	uv run --locked --group dev ruff check --fix
+
+python-test: ## Run the tests with coverage
+	uv run --locked --group dev coverage run -m pytest
+	uv run --locked --group dev coverage report
 
 # ==============================================================================
 ##@ Project
