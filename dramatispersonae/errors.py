@@ -8,7 +8,6 @@ from sqlalchemy.exc import DBAPIError
 # Any other type of error keeps Pydantic's own wording.
 MESSAGES = {
     "missing": "This is required.",
-    "string_too_short": "Use at least {min_length} characters.",
     "string_too_long": "Use at most {max_length} characters.",
     "float_parsing": "Enter a number.",
     "multiple_of": "Use a multiple of {multiple_of}.",

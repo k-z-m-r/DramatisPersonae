@@ -1,4 +1,4 @@
-"""The pages that manage one kind of item."""
+"""The pages for one kind of item."""
 
 import tkinter as tk
 from collections.abc import Callable, Mapping
@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session
 from ttkbootstrap.dialogs import Messagebox
 
-from dramatispersonae.models.item import Item
+from dramatispersonae.models import Item
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.info import add_info
@@ -20,7 +20,7 @@ from dramatispersonae.widgets.page import Page
 from dramatispersonae.widgets.table import Table
 
 
-class Items:
+class Catalog:
     """The table, info and form for one kind of item, each on a page of its own."""
 
     def __init__(
@@ -48,25 +48,11 @@ class Items:
         self._go_home = go_home
         self._show_table()
 
-    def _load_labels(self, session: Session) -> dict[str, dict[UUID, str]]:
-        """Load what to call the items that some fields refer to.
-
-        Args:
-            session: A session of the database.
-
-        Returns:
-            The labels, by the field's name and the item's id.
-        """
-        references = self._model.references.items()
-        return {key: model.load_labels(session) for key, model in references}
-
     def _show_table(self) -> None:
         """Show every item in a table."""
         with Session(self._engine) as session:
-            labels = self._load_labels(session)
-            rows = {
-                item.id: item.describe(labels) for item in self._model.load(session)
-            }
+            labels = self._model.load_labels(session)
+            rows = [item.describe(labels) for item in self._model.load(session)]
 
         page = Page(self._window)
         page.add_header(
@@ -77,7 +63,8 @@ class Items:
 
         card = ttk.Frame(page, style="Card.TFrame", padding=page.winfo_pixels("10p"))
         card.pack(expand=True, fill="both")
-        Table(card, self._fields, rows, on_open=self._show_info)
+        rows_by_id = {row["id"]: row for row in rows}
+        Table(card, self._fields, rows_by_id, on_open=self._show_info)
 
     def _show_info(self, item_id: UUID) -> None:
         """Show one item in full.
@@ -87,13 +74,14 @@ class Items:
         """
         with Session(self._engine) as session:
             item = session.get_one(self._model, item_id)
-            values = item.describe(self._load_labels(session))
+            values = item.describe(self._model.load_labels(session))
 
+        delete = partial(self._delete, item_id, values["name"])
         page = Page(self._window)
         page.add_header(
             "",
             ("Back", "arrow-left", self._show_table),
-            ("Delete", "trash3-fill", partial(self._delete, item_id), "danger"),
+            ("Delete", "trash3-fill", delete, "danger"),
             ("Edit", "pencil-fill", partial(self._show_form, item_id), "primary"),
         )
 
@@ -108,7 +96,7 @@ class Items:
             item_id: The id of the item to change, or `None` to add one.
         """
         with Session(self._engine) as session:
-            labels = self._load_labels(session)
+            labels = self._model.load_labels(session)
 
             if item_id is None:
                 title = f"New {self._model.__name__}"
@@ -142,11 +130,9 @@ class Items:
             item_id: The id of the item to change, or `None` to add one.
             entered: What was entered, by the field's name.
         """
-        item = self._model.model_validate(entered)
-
         # An edited item keeps its id, so that it replaces the saved one.
-        if item_id is not None:
-            item.id = item_id
+        values = entered if item_id is None else {**entered, "id": item_id}
+        item = self._model.model_validate(values)
 
         # Pydantic leaves computed fields out, so set the ones that were filled in.
         for key in self._model.model_computed_fields.keys() & entered.keys():
@@ -156,17 +142,15 @@ class Items:
         with Session(self._engine) as session, session.begin():
             item.create(session)
 
-    def _delete(self, item_id: UUID) -> None:
+    def _delete(self, item_id: UUID, name: str) -> None:
         """Delete an item if the user confirms it, then show the rest.
 
         Args:
             item_id: The item's id.
+            name: What the item is called.
         """
-        with Session(self._engine) as session:
-            item = session.get_one(self._model, item_id)
-
         answer = Messagebox.yesno(
-            f"Are you sure you want to delete {item.name}?",
+            f"Are you sure you want to delete {name}?",
             "Delete",
             parent=self._window,
             buttons=["No", "Yes"],

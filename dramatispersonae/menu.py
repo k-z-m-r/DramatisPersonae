@@ -12,7 +12,7 @@ def add_text_menu(window: tk.Tk) -> None:
     Args:
         window: The app's main window.
     """
-    menu = ttk.Menu(window, tearoff=False, font="TkMenuFont")
+    menu = ttk.Menu(window, font="TkMenuFont")
 
     # Every widget of these two kinds shares the binding.
     for kind in ("TEntry", "Text"):

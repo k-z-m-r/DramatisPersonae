@@ -6,20 +6,15 @@ from typing import Any, override
 import ttkbootstrap as ttk
 
 from dramatispersonae.database import start_database
-from dramatispersonae.frames.items import Items
-from dramatispersonae.frames.landing import Landing
-from dramatispersonae.frames.preferences import PreferencesPage
-from dramatispersonae.images import load_image
+from dramatispersonae.frames.catalog import Catalog
+from dramatispersonae.frames.landing import LandingPage
+from dramatispersonae.frames.preferences import PreferencesPage, load_preferences
 from dramatispersonae.menu import add_text_menu
-from dramatispersonae.models.book import Book
-from dramatispersonae.models.character import Character
-from dramatispersonae.models.item import Item
-from dramatispersonae.models.series import Series
-from dramatispersonae.preferences import load_preferences
-from dramatispersonae.style import apply_style
+from dramatispersonae.models import Book, Character, Item, Series
+from dramatispersonae.style import apply_style, load_image
 
 # Each gets a button on the landing page, from top to bottom, and a page with the same
-# title. The first field that a model shows is what its items are called.
+# title. The first field of each model is its `name`, which titles its info page.
 MODELS: dict[str, type[Item]] = {
     "Series": Series,
     "Books": Book,
@@ -57,10 +52,11 @@ class App(ttk.App):
 
     def _show_landing(self) -> None:
         """Show the landing page, whose buttons open the others."""
+        go_home = self._show_landing
         buttons = {
-            title: partial(Items, self, title, model, self._engine, self._show_landing)
+            title: partial(Catalog, self, title, model, self._engine, go_home)
             for title, model in MODELS.items()
         }
-        open_preferences = partial(PreferencesPage, self, self._show_landing)
+        open_preferences = partial(PreferencesPage, self, go_home)
 
-        Landing(self, buttons, open_preferences)
+        LandingPage(self, buttons, open_preferences)

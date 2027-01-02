@@ -1,14 +1,34 @@
-"""The preferences page."""
+"""The preferences, and the page that changes them."""
 
 import tkinter as tk
 from collections.abc import Callable
+from pathlib import Path
 
 import ttkbootstrap as ttk
+from pydantic import BaseModel, ValidationError
 
-from dramatispersonae.images import load_image
-from dramatispersonae.preferences import load_preferences, save_preferences
-from dramatispersonae.style import LABEL_FONT, MEDIUM, Mode
+from dramatispersonae.style import LABEL_FONT, MEDIUM, Mode, load_image
 from dramatispersonae.widgets.page import Page
+
+PATH = Path(__file__).parents[2] / "data" / "preferences.json"
+
+
+class Preferences(BaseModel):
+    """Every preference, with what it is until the user changes it."""
+
+    mode: Mode = Mode.LIGHT
+
+
+def load_preferences() -> Preferences:
+    """Read the preferences from their file.
+
+    Returns:
+        The preferences, or the defaults if the file is missing or broken.
+    """
+    try:
+        return Preferences.model_validate_json(PATH.read_bytes())
+    except OSError, ValidationError:
+        return Preferences()
 
 
 class PreferencesPage(Page):
@@ -57,4 +77,4 @@ class PreferencesPage(Page):
         """Switch to the mode that was picked, and remember it."""
         ttk.Style.get_instance().theme_mode = self._mode.get()
         self._preferences.mode = Mode(self._mode.get())
-        save_preferences(self._preferences)
+        PATH.write_text(self._preferences.model_dump_json(indent=4), "utf-8")

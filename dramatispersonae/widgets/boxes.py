@@ -9,13 +9,13 @@ from uuid import UUID
 import ttkbootstrap as ttk
 
 from dramatispersonae.schema import FieldSchema
-from dramatispersonae.style import PAGE, SMALL
+from dramatispersonae.style import BACKDROP, SMALL
 
 # How many characters fit on a line. A field that can hold more gets several lines.
 WIDTH = 64
 
 
-class TextBox(ttk.Entry):
+class LineBox(ttk.Entry):
     """A box for one line of text."""
 
     def read(self) -> str:
@@ -27,7 +27,7 @@ class TextBox(ttk.Entry):
         return " ".join(self.get().split())
 
 
-class TextareaBox(ttk.Text):
+class ParagraphBox(ttk.Text):
     """A box for several lines of text."""
 
     def read(self) -> str:
@@ -42,15 +42,15 @@ class TextareaBox(ttk.Text):
 class DropdownBox(ttk.Combobox):
     """A box to choose one thing from a list."""
 
-    def fill(self, value: Any, choices: Mapping[Any, str]) -> None:
+    def fill(self, value: Any, labels: Mapping[Any, str]) -> None:
         """Set what can be chosen.
 
         Args:
             value: The id to start with.
-            choices: The names to choose from, by id.
+            labels: The labels to choose from, by id.
         """
-        self._ids = [*choices]
-        self.configure(values=[*choices.values()], state="readonly")
+        self._ids = [*labels]
+        self.configure(values=[*labels.values()], state="readonly")
 
         # A picker passes nothing, since what it holds is listed below it.
         self.set("")
@@ -77,17 +77,17 @@ class PickerBox(ttk.Frame):
     """A dropdown that adds to a list, with a button to remove each thing in it."""
 
     def __init__(
-        self, parent: tk.Misc, value: Collection[UUID], choices: Mapping[UUID, str]
+        self, parent: tk.Misc, value: Collection[UUID], labels: Mapping[UUID, str]
     ) -> None:
         """Lay out the dropdown and the list.
 
         Args:
             parent: The widget to put it in.
             value: The ids to start with.
-            choices: The names to choose from, by id.
+            labels: The labels to choose from, by id.
         """
         super().__init__(parent)
-        self._choices = choices
+        self._labels = labels
         self._chosen = {*value}
 
         self._dropdown = DropdownBox(self, width=WIDTH)
@@ -104,7 +104,7 @@ class PickerBox(ttk.Frame):
         Returns:
             The ids, in the order of the dropdown.
         """
-        return [item_id for item_id in self._choices if item_id in self._chosen]
+        return [item_id for item_id in self._labels if item_id in self._chosen]
 
     def _add(self, _: tk.Event) -> None:
         """Add what was chosen in the dropdown to the list."""
@@ -123,7 +123,7 @@ class PickerBox(ttk.Frame):
     def _show_list(self) -> None:
         """Lay out the list side by side, and leave the rest in the dropdown."""
         rest = {
-            key: name for key, name in self._choices.items() if key not in self._chosen
+            key: name for key, name in self._labels.items() if key not in self._chosen
         }
         self._dropdown.fill("", rest)
 
@@ -135,17 +135,17 @@ class PickerBox(ttk.Frame):
         gap = self.winfo_pixels(SMALL)
         x = y = bottom = 0
         for item_id in self.read():
-            chip = ttk.Frame(self._list, bootstyle=PAGE)
+            chip = ttk.Frame(self._list, bootstyle=BACKDROP)
 
             remove = partial(self._remove, item_id)
-            button = ttk.Button(chip, command=remove, bootstyle=f"ghost {PAGE}")
+            button = ttk.Button(chip, command=remove, bootstyle=f"ghost {BACKDROP}")
             ttk.apply_icon(button, "x-lg", size=10, icon_only=True)
             button.pack(side="right")
 
             # A name that is too long for one line wraps.
             room = width - button.winfo_reqwidth() - gap
             label = ttk.Label(
-                chip, text=self._choices[item_id], wraplength=room, bootstyle=PAGE
+                chip, text=self._labels[item_id], wraplength=room, bootstyle=BACKDROP
             )
             label.pack(side="left", padx=(gap, 0), pady="3p")
 
@@ -165,33 +165,33 @@ def make_box(
     parent: tk.Misc,
     field: FieldSchema,
     value: Any,
-    choices: Mapping[UUID, str] | None,
-) -> TextBox | TextareaBox | DropdownBox | PickerBox:
+    labels: Mapping[UUID, str] | None,
+) -> LineBox | ParagraphBox | DropdownBox | PickerBox:
     """Make the kind of box that suits a field, and fill it in.
 
     Args:
         parent: The widget to put it in.
         field: The schema of the field.
         value: The value to start with.
-        choices: The names to choose from, by id, if the field refers to others.
+        labels: The labels to choose from, by id, if the field refers to others.
 
     Returns:
         The box.
     """
-    if choices is not None and field.type == "array":
-        return PickerBox(parent, value, choices)
+    if labels is not None and field.type == "array":
+        return PickerBox(parent, value, labels)
 
-    if choices is not None:
+    if labels is not None:
         dropdown = DropdownBox(parent, width=WIDTH)
-        dropdown.fill(value, {"": "", **choices})
+        dropdown.fill(value, {"": "", **labels})
         return dropdown
 
     if (field.max_length or 0) <= WIDTH:
-        line = TextBox(parent, width=WIDTH)
+        line = LineBox(parent, width=WIDTH)
         line.insert("end", str(value))
         return line
 
-    area = TextareaBox(parent, width=WIDTH, height=6, wrap="word")
+    area = ParagraphBox(parent, width=WIDTH, height=6, wrap="word")
     area.insert("end", str(value))
     # Turn on undo last, so that it can't take back the text to start with.
     area.configure(undo=True)

@@ -6,9 +6,9 @@ from collections.abc import Callable
 import ttkbootstrap as ttk
 
 from dramatispersonae.style import (
+    BACKDROP,
     LARGE,
     MEDIUM,
-    PAGE,
     SHADOW,
     SMALL,
     TITLE,
@@ -28,7 +28,7 @@ class Page(ttk.Frame):
         for page in window.pack_slaves():
             page.destroy()
 
-        super().__init__(window, padding=window.winfo_pixels(LARGE), bootstyle=PAGE)
+        super().__init__(window, padding=window.winfo_pixels(LARGE), bootstyle=BACKDROP)
         self.pack(expand=True, fill="both")
 
     def add_header(
@@ -46,13 +46,13 @@ class Page(ttk.Frame):
         """
         # The sides line up with the card below, which has a shadow around it.
         edge = self.winfo_pixels(SHADOW)
-        bar = ttk.Frame(self, bootstyle=PAGE)
+        bar = ttk.Frame(self, bootstyle=BACKDROP)
         bar.pack(fill="x", padx=edge, pady=(0, MEDIUM))
 
         # The space before each text keeps it off the icon.
         text, icon, command = back
         button = ttk.Button(
-            bar, text=f" {text}", command=command, bootstyle=f"neutral {PAGE}"
+            bar, text=f" {text}", command=command, bootstyle=f"neutral {BACKDROP}"
         )
         ttk.apply_icon(button, icon)
         button.pack(side="left")
@@ -65,6 +65,6 @@ class Page(ttk.Frame):
 
         if title:
             label = ttk.Label(
-                self, text=title, font=TITLE_FONT, bootstyle=f"{TITLE} {PAGE}"
+                self, text=title, font=TITLE_FONT, bootstyle=f"{TITLE} {BACKDROP}"
             )
             label.pack(anchor="w", padx=edge, pady=(0, MEDIUM))

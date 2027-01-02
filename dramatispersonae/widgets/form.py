@@ -24,7 +24,7 @@ class Form(ttk.Frame):
         parent: tk.Misc,
         model: type[BaseModel],
         values: Mapping[str, Any],
-        choices: Mapping[str, Mapping[UUID, str]],
+        labels: Mapping[str, Mapping[UUID, str]],
         on_save: Callable[[dict[str, Any]], None],
         on_close: Callable[[], None],
     ) -> None:
@@ -34,7 +34,7 @@ class Form(ttk.Frame):
             parent: The widget to put it in.
             model: The model of the item to fill in.
             values: The values to start with, by the field's name.
-            choices: The names to choose from in fields that refer to others, by the
+            labels: The labels to choose from in fields that refer to others, by the
                 field's name and the item's id.
             on_save: Called with what was entered. It can refuse with a
                 `ValidationError` or a `DBAPIError`.
@@ -51,7 +51,7 @@ class Form(ttk.Frame):
         for key, field in parse_schema(model).items():
             _add_caption(self, field)
 
-            box = make_box(self, field, values.get(key, ""), choices.get(key))
+            box = make_box(self, field, values.get(key, ""), labels.get(key))
             box.pack(fill="x", pady=(SMALL, 0))
             self._boxes[key] = box
 

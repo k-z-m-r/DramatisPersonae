@@ -5,12 +5,19 @@ from collections.abc import Callable, Mapping
 
 import ttkbootstrap as ttk
 
-from dramatispersonae.images import load_image
-from dramatispersonae.style import LARGE, MEDIUM, PAGE, SMALL, TITLE, TITLE_FONT
+from dramatispersonae.style import (
+    BACKDROP,
+    LARGE,
+    MEDIUM,
+    SMALL,
+    TITLE,
+    TITLE_FONT,
+    load_image,
+)
 from dramatispersonae.widgets.page import Page
 
 
-class Landing(Page):
+class LandingPage(Page):
     """The first page, showing what the app is."""
 
     def __init__(
@@ -30,7 +37,9 @@ class Landing(Page):
         # In a small window, the card can use all of it.
         self.configure(padding=0)
 
-        cog = ttk.Button(self, command=open_preferences, bootstyle=f"neutral {PAGE}")
+        cog = ttk.Button(
+            self, command=open_preferences, bootstyle=f"neutral {BACKDROP}"
+        )
         ttk.apply_icon(cog, "gear-fill", size=20, icon_only=True)
         ttk.ToolTip(cog, text="Preferences", bootstyle="@secondary")
         edge = self.winfo_pixels(LARGE)
