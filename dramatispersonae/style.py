@@ -1,7 +1,6 @@
 """The app's font, sizes and colors."""
 
 from enum import StrEnum
-from functools import partial
 from io import BytesIO
 
 import ttkbootstrap as ttk
@@ -85,26 +84,25 @@ def apply_style(window: ttk.App, mode: Mode) -> None:
         "TButton",
         font=LABEL_FONT,
         relief="flat",
-        padding=(window.winfo_pixels(MEDIUM), window.winfo_pixels("5p")),
+        padding=(MEDIUM, "5p"),
     )
 
     # Each theme has its own styles, so set ours again after every switch.
     for restyle in (_style_tables, _style_cards, _style_scrollbars):
-        window.style.on_theme_change(partial(restyle, window), call_now=False)
+        window.style.on_theme_change(restyle, call_now=False)
 
     window.style.theme_use(f"book-{mode}")
 
 
-def _style_cards(window: ttk.App, style: ttk.Style) -> None:
+def _style_cards(style: ttk.Style) -> None:
     """Give cards a soft shadow, and take the borders off what is on them.
 
     Args:
-        window: The app's main window.
-        style: Its style, in the new theme.
+        style: The app's style, in the new theme.
     """
     # Tk can't draw shadows, so this is a picture of one. Tk keeps its edges as they are
     # and repeats the middle to fill the card.
-    edge = window.winfo_pixels(SHADOW)
+    edge = style.master.winfo_pixels(SHADOW)
     size = 512
     page = style.colors.light
     picture = Image.new("RGB", (size, size), page)
@@ -114,87 +112,63 @@ def _style_cards(window: ttk.App, style: ttk.Style) -> None:
 
     data = BytesIO()
     picture.save(data, "png")
-    window.tk.call("image", "create", "photo", "shadow", "-data", data.getvalue())
-    if "Card.shadow" not in style.element_names():
-        style.element_create("Card.shadow", "image", "shadow", border=2 * edge)
-    style.layout("Card.TFrame", [("Card.shadow", {"sticky": "nswe"})])
-
-    # ttkbootstrap ignores a style of ours until it has an option.
-    style.configure("Card.TFrame", background=style.colors.bg)
+    style.tk.call("image", "create", "photo", "shadow", "-data", data.getvalue())
+    style.element_create("Card.shadow", "image", "shadow", border=2 * edge)
+    ttk.layout(style, "Card.TFrame", ttk.El("Card.shadow", sticky="nswe"))
 
     style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     style.layout("Highlight.TFrame", [])
 
 
-def _style_scrollbars(window: ttk.App, style: ttk.Style) -> None:
+def _style_scrollbars(style: ttk.Style) -> None:
     """Make scrollbars slim and pale, and hide them when everything fits.
 
     Args:
-        window: The app's main window.
-        style: Its style, in the new theme.
+        style: The app's style, in the new theme.
     """
     # The bar is a picture, which Tk repeats to make it longer but never makes shorter.
-    width, height = window.winfo_pixels("4.5p"), window.winfo_pixels(LARGE)
-    bar, hover = BARS[Mode(style.theme_mode)]
-    for name, color in (
-        ("bar", bar),
-        ("bar-hover", hover),
-        ("bar-hidden", style.colors.bg),
-    ):
-        window.tk.call("image", "create", "photo", name)
-        window.tk.call(name, "put", color, "-to", 0, 0, width, height)
+    assets, size = ttk.Assets(style), (6, 32)
+    bar, hover = (assets.rect(color, size) for color in BARS[Mode(style.theme_mode)])
 
     # Tk disables a scrollbar when there is nothing to scroll.
-    if "Bar.thumb" not in style.element_names():
-        style.element_create(
-            "Bar.thumb",
-            "image",
-            "bar",
-            ("disabled", "bar-hidden"),
-            ("active", "bar-hover"),
-            ("pressed", "bar-hover"),
-        )
-    style.layout(
-        "Vertical.TScrollbar",
-        [
-            (
-                "Vertical.Scrollbar.trough",
-                {"sticky": "ns", "children": [("Bar.thumb", {"sticky": "nswe"})]},
-            )
-        ],
+    ttk.image_element(
+        style,
+        "Bar.thumb",
+        default=bar,
+        states={
+            "disabled": assets.rect(style.colors.bg, size),
+            "active": hover,
+            "pressed": hover,
+        },
     )
+    thumb = ttk.El("Bar.thumb", sticky="nswe")
+    trough = ttk.El("Vertical.Scrollbar.trough", sticky="ns", children=[thumb])
+    ttk.layout(style, "Vertical.TScrollbar", trough)
 
 
-def _style_tables(window: ttk.App, style: ttk.Style) -> None:
+def _style_tables(style: ttk.Style) -> None:
     """Give tables taller rows with a line between them.
 
     Args:
-        window: The app's main window.
-        style: Its style, in the new theme.
+        style: The app's style, in the new theme.
     """
-    style.configure("Treeview", rowheight=window.winfo_pixels("30p"))
+    style.configure("Treeview", rowheight="30p")
 
-    # The space beside the text. It is the same for both, so that they line up.
-    side = window.winfo_pixels(SMALL)
-    style.configure("Treeview.Cell", padding=(side, 0))
+    # The space beside the text is the same for both, so that they line up.
+    style.configure("Treeview.Cell", padding=(SMALL, 0))
     style.configure(
         "Treeview.Heading",
         font=(f"{FONT} Semibold", 11),
         background=style.colors.light,
         borderwidth=0,
-        padding=(side, window.winfo_pixels("5p")),
+        padding=(SMALL, "5p"),
     )
 
     # Treeview has no option for lines between rows, so draw one under each. Tk repeats
-    # the image to fill the row, which is slow if the image is narrow.
-    window.tk.call("image", "create", "photo", "divider")
-    window.tk.call("divider", "put", style.colors.border, "-to", 0, 0, 1000, 1)
-    if "Row.divider" not in style.element_names():
-        style.element_create("Row.divider", "image", "divider")
-    style.layout(
-        "Treeview.Row",
-        [
-            ("Treeitem.row", {"sticky": "nswe"}),
-            ("Row.divider", {"side": "bottom", "sticky": "we"}),
-        ],
-    )
+    # the image to fill the row, which is slow if the image is narrow. Its height rounds
+    # up to one pixel on every display.
+    line = ttk.Assets(style).rect(style.colors.border, (1000, 0.1))
+    ttk.image_element(style, "Row.divider", default=line)
+    row = ttk.El("Treeitem.row", sticky="nswe")
+    divider = ttk.El("Row.divider", side="bottom", sticky="we")
+    ttk.layout(style, "Treeview.Row", [row, divider])

@@ -1,5 +1,6 @@
-"""The page that manages one kind of item."""
+"""The pages that manage one kind of item."""
 
+import tkinter as tk
 from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
@@ -14,22 +15,21 @@ from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
 from dramatispersonae.models.series import Series
 from dramatispersonae.schema import parse_schema
-from dramatispersonae.style import LARGE, PAGE
-from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
-from dramatispersonae.widgets.header import Header
-from dramatispersonae.widgets.info import Info
+from dramatispersonae.widgets.info import add_info
+from dramatispersonae.widgets.page import Page
 from dramatispersonae.widgets.table import Table
 
-# Every kind of item that the page can manage.
+# Every kind of item that the pages can manage.
 type Item = Series | Book | Character
 
 
-class Items(ttk.Frame):
-    """A table, info and form for one kind of item."""
+class Items:
+    """The table, info and form for one kind of item, each on a page of its own."""
 
-    def show(
+    def __init__(
         self,
+        window: tk.Misc,
         title: str,
         model: type[Item],
         session: Session,
@@ -38,43 +38,37 @@ class Items(ttk.Frame):
         """Show the table.
 
         Args:
-            title: The title of the page.
+            window: The app's main window.
+            title: The title of the table.
             model: The model of the items.
             session: The session of the database that holds them.
             go_home: Called by the Home button.
         """
+        self._window = window
         self._title = title
         self._model = model
         self._session = session
         self._fields = parse_schema(model)
         self._go_home = go_home
-        self.configure(padding=self.winfo_pixels(LARGE), bootstyle=PAGE)
         self._show_table()
 
     def _show_table(self) -> None:
         """Show every item in a table."""
-        self._clear()
-
-        header = Header(self)
-        header.show(
-            self._title,
-            ("Home", "house-door-fill", self._go_home),
-            ("New", "plus-lg", self._show_form, "primary"),
-        )
-        header.pack(fill="x")
-
-        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("10p"))
-        card.pack(expand=True, fill="both")
-
-        table = Table(card)
-
         # Every item gets a row, from the oldest to the newest.
         items = self._session.exec(select(self._model).order_by(col(self._model.id)))
         choices = self._list_choices()
         rows = {item.id: self._describe(item, choices) for item in items}
 
-        table.show(self._fields, rows, on_open=self._show_info)
-        table.pack(expand=True, fill="both")
+        page = Page(self._window)
+        page.add_header(
+            self._title,
+            ("Home", "house-door-fill", self._go_home),
+            ("New", "plus-lg", self._show_form, "primary"),
+        )
+
+        card = ttk.Frame(page, style="Card.TFrame", padding=page.winfo_pixels("10p"))
+        card.pack(expand=True, fill="both")
+        Table(card, self._fields, rows, on_open=self._show_info)
 
     def _show_info(self, item_id: UUID) -> None:
         """Show one item in full.
@@ -82,24 +76,20 @@ class Items(ttk.Frame):
         Args:
             item_id: The item's id.
         """
-        self._clear()
+        item = self._session.get_one(self._model, item_id)
+        values = self._describe(item, self._list_choices())
 
-        header = Header(self)
-        header.show(
+        page = Page(self._window)
+        page.add_header(
             "",
             ("Back", "arrow-left", self._show_table),
             ("Delete", "trash3-fill", partial(self._delete, item_id), "danger"),
             ("Edit", "pencil-fill", partial(self._show_form, item_id), "primary"),
         )
-        header.pack(fill="x")
 
-        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("15p"))
+        card = ttk.Frame(page, style="Card.TFrame", padding=page.winfo_pixels("15p"))
         card.pack(expand=True, fill="both")
-
-        info = Info(card)
-        item = self._session.get_one(self._model, item_id)
-        info.show(self._fields, self._describe(item, self._list_choices()))
-        info.pack(expand=True, fill="both")
+        add_info(card, self._fields, values)
 
     def _show_form(self, item_id: UUID | None = None) -> None:
         """Show a form that adds or changes an item.
@@ -118,30 +108,22 @@ class Items(ttk.Frame):
             values = item.model_dump(exclude_none=True)
             go_back = partial(self._show_info, item_id)
 
-        self._clear()
+        page = Page(self._window)
+        page.add_header(title, ("Back", "arrow-left", go_back))
 
-        header = Header(self)
-        header.show(title, ("Back", "arrow-left", go_back))
-        header.pack(fill="x")
+        card = ttk.Frame(page, style="Card.TFrame", padding=page.winfo_pixels("24p"))
+        card.pack(expand=True, fill="both")
 
         # A form can be taller than the window.
-        card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("24p"))
-        card.pack(expand=True, fill="both")
         scroller = ttk.ScrolledFrame(card)
         scroller.pack(expand=True, fill="both")
 
-        form = Form(scroller)
-        form.show(
-            self._model,
-            values,
-            self._list_choices(),
-            partial(self._save, item_id),
-            go_back,
-        )
+        save = partial(self._save, item_id)
+        form = Form(scroller, self._model, values, self._list_choices(), save, go_back)
         form.pack(anchor="w")
 
     def _save(self, item_id: UUID | None, entered: dict[str, Any]) -> None:
-        """Check an item with Pydantic, save it, then leave the form.
+        """Check an item with Pydantic, then save it.
 
         Args:
             item_id: The id of the item to change, or `None` to add one.
@@ -152,8 +134,8 @@ class Items(ttk.Frame):
 
         # The form only knows the ids of the books, so look up the books.
         if isinstance(item, Character):
-            chosen = col(Book.id).in_(entered["book_ids"])
-            item.books = [*self._session.exec(select(Book).where(chosen))]
+            ids = entered["book_ids"]
+            item.books = [self._session.get_one(Book, book_id) for book_id in ids]
 
         # An edited item keeps its id, so that `merge` replaces it.
         if item_id is not None:
@@ -167,12 +149,6 @@ class Items(ttk.Frame):
             self._session.rollback()
             raise
 
-        # Go back to where the form was opened from.
-        if item_id is None:
-            self._show_table()
-        else:
-            self._show_info(item_id)
-
     def _delete(self, item_id: UUID) -> None:
         """Delete an item if the user confirms it, then show the rest.
 
@@ -181,23 +157,33 @@ class Items(ttk.Frame):
         """
         item = self._session.get_one(self._model, item_id)
 
-        if confirm_delete(self, item.name):
-            # Books outlive their series, but not their place in it.
-            if isinstance(item, Series):
-                for book in item.books:
-                    book.placement = None
+        answer = Messagebox.yesno(
+            f"Are you sure you want to delete {item.name}?",
+            "Delete",
+            parent=self._window,
+            buttons=["No", "Yes"],
+            default="No",
+            icon="exclamation-triangle",
+        )
+        if answer != "Yes":
+            return
 
-            # Links to it are cleared along with it.
-            try:
-                self._session.delete(item)
-                self._session.commit()
-            except DBAPIError as problem:
-                # Nothing was deleted, so stay on the item and say why.
-                self._session.rollback()
-                Messagebox.show_error(str(problem.orig), "Delete", parent=self)
-                return
+        # Books outlive their series, but not their place in it.
+        if isinstance(item, Series):
+            for book in item.books:
+                book.placement = None
 
-            self._show_table()
+        # Links to it are cleared along with it.
+        try:
+            self._session.delete(item)
+            self._session.commit()
+        except DBAPIError as problem:
+            # Nothing was deleted, so stay on the item and say why.
+            self._session.rollback()
+            Messagebox.show_error(str(problem.orig), "Delete", parent=self._window)
+            return
+
+        self._show_table()
 
     def _list_choices(self) -> dict[str, dict[UUID, str]]:
         """List what can be chosen in the fields that refer to other items.
@@ -242,8 +228,3 @@ class Items(ttk.Frame):
             values[key] = ", ".join(name for item_id, name in names if item_id in ids)
 
         return values
-
-    def _clear(self) -> None:
-        """Remove what the page shows."""
-        for widget in self.winfo_children():
-            widget.destroy()

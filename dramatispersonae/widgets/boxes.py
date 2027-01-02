@@ -18,14 +18,6 @@ WIDTH = 64
 class TextBox(ttk.Entry):
     """A box for one line of text."""
 
-    def show(self, value: str) -> None:
-        """Fill in the box.
-
-        Args:
-            value: The text to start with.
-        """
-        self.insert("end", value)
-
     def read(self) -> str:
         """Read what was entered.
 
@@ -37,16 +29,6 @@ class TextBox(ttk.Entry):
 
 class TextareaBox(ttk.Text):
     """A box for several lines of text."""
-
-    def show(self, value: str) -> None:
-        """Fill in the box.
-
-        Args:
-            value: The text to start with.
-        """
-        self.insert("end", value)
-        # Turn on undo last, so that it can't take back the text to start with.
-        self.configure(height=6, wrap="word", undo=True)
 
     def read(self) -> str:
         """Read what was entered.
@@ -60,8 +42,8 @@ class TextareaBox(ttk.Text):
 class DropdownBox(ttk.Combobox):
     """A box to choose one thing from a list."""
 
-    def show(self, value: Any, choices: Mapping[Any, str]) -> None:
-        """Fill in the box.
+    def fill(self, value: Any, choices: Mapping[Any, str]) -> None:
+        """Set what can be chosen.
 
         Args:
             value: The id to start with.
@@ -71,6 +53,7 @@ class DropdownBox(ttk.Combobox):
         self.configure(values=[*choices.values()], state="readonly")
 
         # A picker passes nothing, since what it holds is listed below it.
+        self.set("")
         if value in self._ids:
             self.current(self._ids.index(value))
 
@@ -93,13 +76,17 @@ class DropdownBox(ttk.Combobox):
 class PickerBox(ttk.Frame):
     """A dropdown that adds to a list, with a button to remove each thing in it."""
 
-    def show(self, value: Collection[UUID], choices: Mapping[UUID, str]) -> None:
+    def __init__(
+        self, parent: tk.Misc, value: Collection[UUID], choices: Mapping[UUID, str]
+    ) -> None:
         """Lay out the dropdown and the list.
 
         Args:
+            parent: The widget to put it in.
             value: The ids to start with.
             choices: The names to choose from, by id.
         """
+        super().__init__(parent)
         self._choices = choices
         self._chosen = {*value}
 
@@ -120,9 +107,8 @@ class PickerBox(ttk.Frame):
         return [item_id for item_id in self._choices if item_id in self._chosen]
 
     def _add(self, _: tk.Event) -> None:
-        """Add what was chosen in the dropdown, and clear the dropdown."""
+        """Add what was chosen in the dropdown to the list."""
         self._chosen.add(self._dropdown.read())
-        self._dropdown.set("")
         self._show_list()
 
     def _remove(self, item_id: UUID) -> None:
@@ -139,21 +125,25 @@ class PickerBox(ttk.Frame):
         rest = {
             key: name for key, name in self._choices.items() if key not in self._chosen
         }
-        self._dropdown.show("", rest)
+        self._dropdown.fill("", rest)
 
         for chip in self._list.winfo_children():
             chip.destroy()
 
-        edge = self._dropdown.winfo_reqwidth()
+        # Lines are as wide as the dropdown.
+        width = self._dropdown.winfo_reqwidth()
         gap = self.winfo_pixels(SMALL)
         x = y = bottom = 0
         for item_id in self.read():
             chip = ttk.Frame(self._list, bootstyle=PAGE)
+
             remove = partial(self._remove, item_id)
             button = ttk.Button(chip, command=remove, bootstyle=f"ghost {PAGE}")
             ttk.apply_icon(button, "x-lg", size=10, icon_only=True)
             button.pack(side="right")
-            room = edge - button.winfo_reqwidth() - gap
+
+            # A name that is too long for one line wraps.
+            room = width - button.winfo_reqwidth() - gap
             label = ttk.Label(
                 chip, text=self._choices[item_id], wraplength=room, bootstyle=PAGE
             )
@@ -161,7 +151,7 @@ class PickerBox(ttk.Frame):
 
             # Work out its size now, to see if it still fits on this line.
             chip.update_idletasks()
-            if x and x + chip.winfo_reqwidth() > edge:
+            if x and x + chip.winfo_reqwidth() > width:
                 x, y = 0, bottom + gap
             chip.place(x=x, y=y)
             x += chip.winfo_reqwidth() + gap
@@ -189,16 +179,20 @@ def make_box(
         The box.
     """
     if choices is not None and field.type == "array":
-        picker = PickerBox(parent)
-        picker.show(value, choices)
-        return picker
+        return PickerBox(parent, value, choices)
 
     if choices is not None:
         dropdown = DropdownBox(parent, width=WIDTH)
-        dropdown.show(value, {"": "", **choices})
+        dropdown.fill(value, {"": "", **choices})
         return dropdown
 
-    kind = TextareaBox if (field.max_length or 0) > WIDTH else TextBox
-    box = kind(parent, width=WIDTH)
-    box.show(str(value))
-    return box
+    if (field.max_length or 0) <= WIDTH:
+        line = TextBox(parent, width=WIDTH)
+        line.insert("end", str(value))
+        return line
+
+    area = TextareaBox(parent, width=WIDTH, height=6, wrap="word")
+    area.insert("end", str(value))
+    # Turn on undo last, so that it can't take back the text to start with.
+    area.configure(undo=True)
+    return area
