@@ -8,6 +8,7 @@ from uuid import UUID
 import ttkbootstrap as ttk
 from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session, col, select
+from ttkbootstrap.dialogs import Messagebox
 
 from dramatispersonae.models.book import Book
 from dramatispersonae.models.character import Character
@@ -190,9 +191,11 @@ class Items(ttk.Frame):
             try:
                 self._session.delete(item)
                 self._session.commit()
-            except DBAPIError:
+            except DBAPIError as problem:
+                # Nothing was deleted, so stay on the item and say why.
                 self._session.rollback()
-                raise
+                Messagebox.show_error(str(problem.orig), "Delete", parent=self)
+                return
 
             self._show_table()
 
