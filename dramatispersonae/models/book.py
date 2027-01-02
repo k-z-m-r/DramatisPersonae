@@ -4,13 +4,33 @@ from typing import Self
 from uuid import UUID, uuid7
 
 from pydantic import FiniteFloat, computed_field, model_validator
-from sqlmodel import Field, Numeric, Relationship, SQLModel
+from sqlmodel import Field, Numeric, Relationship, SQLModel, UniqueConstraint
 
 from dramatispersonae.models.series import Series
 
 
 class Book(SQLModel, table=True):
     """A book."""
+
+    # Empty values never count as duplicates, so many books can have no placement.
+    __table_args__ = (
+        UniqueConstraint(
+            "name",
+            "author",
+            info={
+                "title": "Name and author",
+                "description": "An author has only one book with each name.",
+            },
+        ),
+        UniqueConstraint(
+            "series_id",
+            "placement",
+            info={
+                "title": "Series and placement",
+                "description": "A series has only one book in each place.",
+            },
+        ),
+    )
 
     id: UUID = Field(
         default_factory=uuid7,

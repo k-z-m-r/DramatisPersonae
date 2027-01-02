@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import ttkbootstrap as ttk
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from dramatispersonae.models.book import Book
@@ -157,8 +158,13 @@ class Items(ttk.Frame):
         if item_id is not None:
             item.id = item_id
 
-        self._session.merge(item)
-        self._session.commit()
+        # The session has to be rolled back before it can be used after a duplicate.
+        try:
+            self._session.merge(item)
+            self._session.commit()
+        except IntegrityError:
+            self._session.rollback()
+            raise
 
         # Go back to where the form was opened from.
         if item_id is None:

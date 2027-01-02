@@ -6,6 +6,7 @@ from uuid import UUID
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
+from sqlalchemy.exc import IntegrityError
 
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
@@ -32,7 +33,7 @@ class Form(ttk.Frame):
             choices: The names to choose from in fields that refer to others, by the
                 field's name and the item's id.
             on_save: Called with what was entered. It can refuse with a
-                `ValidationError`.
+                `ValidationError` or an `IntegrityError`.
             on_cancel: Called by the Cancel button.
         """
         self._on_save = on_save
@@ -64,7 +65,7 @@ class Form(ttk.Frame):
 
         try:
             self._on_save(entered)
-        except ValidationError as invalid:
+        except (ValidationError, IntegrityError) as invalid:
             messages = explain(invalid)
             self._error.configure(text=messages.get("", "Check the fields above."))
             for key, entry in self._inputs.items():

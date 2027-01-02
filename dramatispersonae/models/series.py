@@ -24,6 +24,7 @@ class Series(SQLModel, table=True):
         description="What the series is called.",
         min_length=1,
         max_length=63,
+        unique=True,
     )
     description: str = Field(
         default="",
