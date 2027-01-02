@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session
 from ttkbootstrap.dialogs import Messagebox
 
-from dramatispersonae.models import Item
+from dramatispersonae.models import Item, ItemNew
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.info import add_info
@@ -28,6 +28,7 @@ class Catalog:
         window: tk.Misc,
         title: str,
         model: type[Item],
+        new_model: type[ItemNew],
         engine: Engine,
         go_home: Callable[[], None],
     ) -> None:
@@ -36,15 +37,20 @@ class Catalog:
         Args:
             window: The app's main window.
             title: The title of the table.
-            model: The model of the items.
+            model: The model of the saved items.
+            new_model: The model that the form fills in.
             engine: The engine of the database that holds them.
             go_home: Called by the Home button.
         """
         self._window = window
         self._title = title
         self._model = model
+        self._new_model = new_model
         self._engine = engine
-        self._fields = parse_schema(model)
+
+        # The table and the info page show the same fields as the form.
+        self._fields = parse_schema(new_model)
+
         self._go_home = go_home
         self._show_table()
 
@@ -63,6 +69,7 @@ class Catalog:
 
         card = ttk.Frame(page, style="Card.TFrame", padding=page.winfo_pixels("10p"))
         card.pack(expand=True, fill="both")
+
         rows_by_id = {row["id"]: row for row in rows}
         Table(card, self._fields, rows_by_id, on_open=self._show_info)
 
@@ -77,6 +84,7 @@ class Catalog:
             values = item.describe(self._model.load_labels(session))
 
         delete = partial(self._delete, item_id, values["name"])
+
         page = Page(self._window)
         page.add_header(
             "",
@@ -100,13 +108,19 @@ class Catalog:
 
             if item_id is None:
                 title = f"New {self._model.__name__}"
+
                 # The form starts empty, and Pydantic fills in any defaults on save.
                 values = {}
+
                 go_back = self._show_table
             else:
                 title = f"Edit {self._model.__name__}"
                 item = session.get_one(self._model, item_id)
+
+                # A dump leaves out relationships, so add the items they hold.
                 values = item.model_dump(exclude_none=True)
+                values |= {key: getattr(item, key) for key in labels}
+
                 go_back = partial(self._show_info, item_id)
 
         page = Page(self._window)
@@ -120,7 +134,7 @@ class Catalog:
         scroller.pack(expand=True, fill="both")
 
         save = partial(self._save, item_id)
-        form = Form(scroller, self._model, values, labels, save, go_back)
+        form = Form(scroller, self._new_model, values, labels, save, go_back)
         form.pack(anchor="w")
 
     def _save(self, item_id: UUID | None, entered: Mapping[str, Any]) -> None:
@@ -132,15 +146,15 @@ class Catalog:
         """
         # An edited item keeps its id, so that it replaces the saved one.
         values = entered if item_id is None else {**entered, "id": item_id}
-        item = self._model.model_validate(values)
-
-        # Pydantic leaves computed fields out, so set the ones that were filled in.
-        for key in self._model.model_computed_fields.keys() & entered.keys():
-            setattr(item, key, entered[key])
+        new = self._new_model.model_validate(values)
 
         # This saves everything at the end, or nothing if there is an error.
         with Session(self._engine) as session, session.begin():
-            item.create(session)
+            # Saving an item that another copy of the app deleted would bring it back.
+            if item_id is not None:
+                session.get_one(self._model, item_id)
+
+            new.create(session)
 
     def _delete(self, item_id: UUID, name: str) -> None:
         """Delete an item if the user confirms it, then show the rest.
@@ -159,6 +173,7 @@ class Catalog:
             # Otherwise the answer is in the language of the computer.
             localize=False,
         )
+
         if answer != "Yes":
             return
 

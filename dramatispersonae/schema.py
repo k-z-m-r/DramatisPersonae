@@ -24,13 +24,12 @@ def parse_schema(model: type[BaseModel]) -> dict[str, FieldSchema]:
     Returns:
         What the app uses of each field, by its name and in the model's order.
     """
-    # This mode includes computed fields, such as the books of a character.
-    schema = model.model_json_schema(mode="serialization")
+    schema = model.model_json_schema()
 
     fields = {}
     for key, field in schema["properties"].items():
-        # These are for the app itself, not for the user to see or fill in.
-        if key in ("id", "label"):
+        # The id is for the app itself, not for the user to see or fill in.
+        if key == "id":
             continue
 
         # An optional field has its type one level down, next to "null".
@@ -41,8 +40,7 @@ def parse_schema(model: type[BaseModel]) -> dict[str, FieldSchema]:
             title=field["title"],
             description=field.get("description", ""),
             type=kind.get("type", ""),
-            # Pydantic lists computed fields as required, but the user can skip them.
-            required=key in schema["required"] and "readOnly" not in field,
+            required=key in schema["required"],
             max_length=kind.get("maxLength"),
         )
 

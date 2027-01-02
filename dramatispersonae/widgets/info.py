@@ -23,6 +23,8 @@ def add_info(
     info.pack(expand=True, fill="both")
 
     text = info.text
+
+    # Text in this widget gets its look from tags.
     colors = ttk.Style.get_instance().colors
     text.tag_configure(
         "title", font=TITLE_FONT, foreground=colors.get(TITLE), spacing1=SMALL

@@ -8,7 +8,7 @@ from uuid import UUID
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, NoResultFound
 
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import FieldSchema, parse_schema
@@ -33,11 +33,11 @@ class Form(ttk.Frame):
         Args:
             parent: The widget to put it in.
             model: The model of the item to fill in.
-            values: The values to start with, by the field's name.
+            values: The values or items to start with, by the field's name.
             labels: The labels to choose from in fields that refer to others, by the
                 field's name and the item's id.
-            on_save: Called with what was entered. It can refuse with a
-                `ValidationError` or a `DBAPIError`.
+            on_save: Called with what was entered. It can refuse with any error
+                that `explain` knows.
             on_close: Called once the item is saved, and by the Cancel button.
         """
         super().__init__(parent)
@@ -107,7 +107,7 @@ class Form(ttk.Frame):
         """Hand over what was entered and close, or show what is wrong with it."""
         try:
             self._on_save(self._read())
-        except (ValidationError, DBAPIError) as invalid:
+        except (ValidationError, DBAPIError, NoResultFound) as invalid:
             messages = {"": "Check the fields above.", **explain(invalid)}
             for key, error in self._errors.items():
                 error.configure(text=messages.get(key, ""))

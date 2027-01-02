@@ -34,6 +34,7 @@ class LandingPage(Page):
             open_preferences: Called by the cog.
         """
         super().__init__(window)
+
         # In a small window, the card can use all of it.
         self.configure(padding=0)
 
@@ -42,6 +43,8 @@ class LandingPage(Page):
         )
         ttk.apply_icon(cog, "gear-fill", size=20, icon_only=True)
         ttk.ToolTip(cog, text="Preferences", bootstyle="@secondary")
+
+        # It floats over the page, so that the card stays in the middle.
         edge = self.winfo_pixels(LARGE)
         cog.place(relx=1, x=-edge, y=edge, anchor="ne")
 

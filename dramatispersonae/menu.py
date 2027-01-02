@@ -27,9 +27,11 @@ def _open_menu(menu: ttk.Menu, event: tk.Event) -> None:
         event: The right click.
     """
     text = event.widget
+
     # A right click doesn't move the focus by itself.
     text.focus_set()
 
+    # A field that can only be read has nothing to cut, and can't be pasted into.
     editable = str(text.cget("state")) == "normal"
 
     menu.delete(0, "end")

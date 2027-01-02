@@ -73,8 +73,10 @@ def apply_style(window: ttk.App, mode: Mode) -> None:
         mode: The mode to start in.
     """
     ttk.Fonts.set_global_family(FAMILY)
+
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont"):
         ttk.Fonts.configure(name, size=11)
+
     ttk.Fonts.configure(LABEL_FONT, family=f"{FAMILY} Semibold", size=10)
     ttk.Fonts.configure(TITLE_FONT, family=TITLE_FAMILY, size=30, weight="bold")
 
@@ -89,9 +91,12 @@ def apply_style(window: ttk.App, mode: Mode) -> None:
         light={"background": "#ffffff", "foreground": "#17211c"},
         dark={"background": "#1f2823", "foreground": "#e3e9e5"},
     )
+
+    # There is one definition for each mode.
     for definition in theme.to_definitions():
         for name, color in COLORS[definition.mode].items():
             definition.colors.set(name, color)
+
         window.style.register_theme(definition)
 
     window.style.theme_use(f"book-{mode}")
@@ -121,18 +126,26 @@ def _style_cards(style: ttk.Style) -> None:
     edge = style.master.winfo_pixels(SHADOW)
     size = 512
     backdrop = style.colors.light
+
+    # First comes a darker shape, just below where the card goes, which is then blurred.
     picture = Image.new("RGB", (size, size), backdrop)
     picture.paste(backdrop[650], (edge, edge + 2, size - edge, size - edge + 2))
     picture = picture.filter(ImageFilter.GaussianBlur(edge / 3))
+
+    # The card itself goes on top, and stays sharp.
     picture.paste(style.colors.bg, (edge, edge, size - edge, size - edge))
 
+    # Tk needs the picture as a file, so make one in memory.
     data = BytesIO()
     picture.save(data, "png")
     style.tk.call("image", "create", "photo", "shadow", "-data", data.getvalue())
+
     ttk.image_element(style, "Card.shadow", default="shadow", border=2 * edge)
     ttk.layout(style, "Card.TFrame", ttk.El("Card.shadow", sticky="nswe"))
 
+    # Without a border of its own, a table ends at the edge of its card.
     ttk.layout(style, "Treeview", ttk.El("Treeview.treearea", sticky="nswe"))
+
     # This is the border that ttkbootstrap puts around text with a scrollbar.
     ttk.layout(style, "Highlight.TFrame", [])
 
@@ -158,6 +171,8 @@ def _style_scrollbars(style: ttk.Style) -> None:
             "pressed": hover,
         },
     )
+
+    # Without arrows, only the bar is left.
     thumb = ttk.El("Bar.thumb", sticky="nswe")
     trough = ttk.El("Vertical.Scrollbar.trough", sticky="ns", children=[thumb])
     ttk.layout(style, "Vertical.TScrollbar", trough)
@@ -186,6 +201,7 @@ def _style_tables(style: ttk.Style) -> None:
     # up to one pixel on every display.
     line = ttk.Assets(style).rect(style.colors.border, (1000, 0.1))
     ttk.image_element(style, "Row.divider", default=line)
+
     row = ttk.El("Treeitem.row", sticky="nswe")
     divider = ttk.El("Row.divider", side="bottom", sticky="we")
     ttk.layout(style, "Treeview.Row", [row, divider])

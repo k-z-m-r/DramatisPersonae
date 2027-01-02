@@ -48,6 +48,7 @@ class PreferencesPage(Page):
         card.pack(fill="x")
 
         ttk.Label(card, text="Appearance", font=LABEL_FONT).pack(anchor="w")
+
         hint = ttk.Label(
             card, text="Choose how the whole app looks.", bootstyle="secondary"
         )
@@ -76,5 +77,6 @@ class PreferencesPage(Page):
     def _switch(self) -> None:
         """Switch to the mode that was picked, and remember it."""
         ttk.Style.get_instance().theme_mode = self._mode.get()
+
         self._preferences.mode = Mode(self._mode.get())
         PATH.write_text(self._preferences.model_dump_json(indent=4), "utf-8")
