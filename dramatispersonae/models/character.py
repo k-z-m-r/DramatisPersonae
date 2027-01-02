@@ -1,35 +1,19 @@
 """The model for characters."""
 
+from typing import ClassVar
 from uuid import UUID, uuid7
 
 from pydantic import computed_field
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship
 
-from dramatispersonae.models.book import Book
-
-
-class CharacterBook(SQLModel, table=True):
-    """A link between a character and a book they are in."""
-
-    # Both ids together are the key, so a character can only have a book once.
-    character_id: UUID = Field(
-        title="Character",
-        description="The character who is in the book.",
-        foreign_key="character.id",
-        primary_key=True,
-        ondelete="CASCADE",
-    )
-    book_id: UUID = Field(
-        title="Book",
-        description="The book the character is in.",
-        foreign_key="book.id",
-        primary_key=True,
-        ondelete="CASCADE",
-    )
+from dramatispersonae.models.book import Book, CharacterBook
+from dramatispersonae.models.item import Item
 
 
-class Character(SQLModel, table=True):
+class Character(Item, table=True):
     """A character."""
+
+    references: ClassVar[dict[str, type[Item]]] = {"book_ids": Book}
 
     id: UUID = Field(
         default_factory=uuid7,
@@ -50,12 +34,7 @@ class Character(SQLModel, table=True):
         max_length=511,
     )
 
-    books: list[Book] = Relationship(
-        link_model=CharacterBook,
-        sa_relationship_kwargs={
-            "info": {"title": "Books", "description": "The books the character is in."}
-        },
-    )
+    links: list[CharacterBook] = Relationship(cascade_delete=True)
 
     @computed_field(title="Books", description="The books the character is in.")
     @property
@@ -65,4 +44,15 @@ class Character(SQLModel, table=True):
         Returns:
             The ids.
         """
-        return [book.id for book in self.books]
+        return [link.book_id for link in self.links]
+
+    @book_ids.setter
+    def book_ids(self, book_ids: list[UUID]) -> None:
+        """Link the character to these books, and no others.
+
+        Args:
+            book_ids: The ids.
+        """
+        self.links = [
+            CharacterBook(character_id=self.id, book_id=book_id) for book_id in book_ids
+        ]

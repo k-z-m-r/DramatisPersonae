@@ -1,16 +1,52 @@
 """The model for books."""
 
-from typing import Self
+from typing import TYPE_CHECKING, ClassVar, Self, override
 from uuid import UUID, uuid7
 
 from pydantic import FiniteFloat, computed_field, model_validator
-from sqlmodel import Field, Numeric, Relationship, SQLModel, UniqueConstraint
+from sqlmodel import (
+    Field,
+    Numeric,
+    Relationship,
+    Session,
+    SQLModel,
+    UniqueConstraint,
+    col,
+    select,
+)
 
+from dramatispersonae.models.item import Item
 from dramatispersonae.models.series import Series
 
+# `Character` imports this module, so importing it back only works for type checking.
+if TYPE_CHECKING:
+    from dramatispersonae.models.character import Character
 
-class Book(SQLModel, table=True):
+
+class CharacterBook(SQLModel, table=True):
+    """A link between a character and a book they are in."""
+
+    # Both ids together are the key, so a character can only have a book once.
+    character_id: UUID = Field(
+        title="Character",
+        description="The character who is in the book.",
+        foreign_key="character.id",
+        primary_key=True,
+        ondelete="CASCADE",
+    )
+    book_id: UUID = Field(
+        title="Book",
+        description="The book the character is in.",
+        foreign_key="book.id",
+        primary_key=True,
+        ondelete="CASCADE",
+    )
+
+
+class Book(Item, table=True):
     """A book."""
+
+    references: ClassVar[dict[str, type[Item]]] = {"series_id": Series}
 
     # Empty values never count as duplicates, so many books can have no placement.
     __table_args__ = (
@@ -58,14 +94,11 @@ class Book(SQLModel, table=True):
         sa_type=Numeric(asdecimal=False),
     )
 
-    series: Series | None = Relationship(
-        back_populates="books",
-        sa_relationship_kwargs={
-            "info": {
-                "title": "Series",
-                "description": "The series that `series_id` refers to.",
-            }
-        },
+    series: Series | None = Relationship(back_populates="books")
+
+    # Only for reading, since a character saves the links to their books.
+    characters: list[Character] = Relationship(
+        link_model=CharacterBook, sa_relationship_kwargs={"viewonly": True}
     )
 
     @model_validator(mode="after")
@@ -98,3 +131,22 @@ class Book(SQLModel, table=True):
             return f"{self.name} ({self.series.name})"
 
         return f"{self.name} ({self.series.name} #{self.placement})"
+
+    @override
+    @classmethod
+    def load_labels(cls, session: Session) -> dict[UUID, str]:
+        """Load the label of every book, by series and then placement.
+
+        Args:
+            session: A session of the database.
+
+        Returns:
+            The labels, by the book's id.
+        """
+        # SQLite puts the books without a series or placement first.
+        books = session.exec(
+            select(cls)
+            .outerjoin(Series)
+            .order_by(Series.name, col(cls.placement), cls.name)
+        )
+        return {book.id: book.label for book in books}

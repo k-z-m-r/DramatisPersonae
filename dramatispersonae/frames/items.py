@@ -7,21 +7,17 @@ from typing import Any
 from uuid import UUID
 
 import ttkbootstrap as ttk
+from sqlalchemy import Engine
 from sqlalchemy.exc import DBAPIError
-from sqlmodel import Session, col, select
+from sqlmodel import Session
 from ttkbootstrap.dialogs import Messagebox
 
-from dramatispersonae.models.book import Book
-from dramatispersonae.models.character import Character
-from dramatispersonae.models.series import Series
+from dramatispersonae.models.item import Item
 from dramatispersonae.schema import parse_schema
 from dramatispersonae.widgets.form import Form
 from dramatispersonae.widgets.info import add_info
 from dramatispersonae.widgets.page import Page
 from dramatispersonae.widgets.table import Table
-
-# Every kind of item that the pages can manage.
-type Item = Series | Book | Character
 
 
 class Items:
@@ -32,7 +28,7 @@ class Items:
         window: tk.Misc,
         title: str,
         model: type[Item],
-        session: Session,
+        engine: Engine,
         go_home: Callable[[], None],
     ) -> None:
         """Show the table.
@@ -41,23 +37,36 @@ class Items:
             window: The app's main window.
             title: The title of the table.
             model: The model of the items.
-            session: The session of the database that holds them.
+            engine: The engine of the database that holds them.
             go_home: Called by the Home button.
         """
         self._window = window
         self._title = title
         self._model = model
-        self._session = session
+        self._engine = engine
         self._fields = parse_schema(model)
         self._go_home = go_home
         self._show_table()
 
+    def _load_labels(self, session: Session) -> dict[str, dict[UUID, str]]:
+        """Load what to call the items that some fields refer to.
+
+        Args:
+            session: A session of the database.
+
+        Returns:
+            The labels, by the field's name and the item's id.
+        """
+        references = self._model.references.items()
+        return {key: model.load_labels(session) for key, model in references}
+
     def _show_table(self) -> None:
         """Show every item in a table."""
-        # Every item gets a row, from the oldest to the newest.
-        items = self._session.exec(select(self._model).order_by(col(self._model.id)))
-        choices = self._list_choices()
-        rows = {item.id: self._describe(item, choices) for item in items}
+        with Session(self._engine) as session:
+            labels = self._load_labels(session)
+            rows = {
+                item.id: item.describe(labels) for item in self._model.load(session)
+            }
 
         page = Page(self._window)
         page.add_header(
@@ -76,8 +85,9 @@ class Items:
         Args:
             item_id: The item's id.
         """
-        item = self._session.get_one(self._model, item_id)
-        values = self._describe(item, self._list_choices())
+        with Session(self._engine) as session:
+            item = session.get_one(self._model, item_id)
+            values = item.describe(self._load_labels(session))
 
         page = Page(self._window)
         page.add_header(
@@ -97,16 +107,19 @@ class Items:
         Args:
             item_id: The id of the item to change, or `None` to add one.
         """
-        if item_id is None:
-            title = f"New {self._model.__name__}"
-            # The form starts empty, and Pydantic fills in any defaults on save.
-            values = {}
-            go_back = self._show_table
-        else:
-            title = f"Edit {self._model.__name__}"
-            item = self._session.get_one(self._model, item_id)
-            values = item.model_dump(exclude_none=True)
-            go_back = partial(self._show_info, item_id)
+        with Session(self._engine) as session:
+            labels = self._load_labels(session)
+
+            if item_id is None:
+                title = f"New {self._model.__name__}"
+                # The form starts empty, and Pydantic fills in any defaults on save.
+                values = {}
+                go_back = self._show_table
+            else:
+                title = f"Edit {self._model.__name__}"
+                item = session.get_one(self._model, item_id)
+                values = item.model_dump(exclude_none=True)
+                go_back = partial(self._show_info, item_id)
 
         page = Page(self._window)
         page.add_header(title, ("Back", "arrow-left", go_back))
@@ -119,35 +132,29 @@ class Items:
         scroller.pack(expand=True, fill="both")
 
         save = partial(self._save, item_id)
-        form = Form(scroller, self._model, values, self._list_choices(), save, go_back)
+        form = Form(scroller, self._model, values, labels, save, go_back)
         form.pack(anchor="w")
 
-    def _save(self, item_id: UUID | None, entered: dict[str, Any]) -> None:
-        """Check an item with Pydantic, then save it.
+    def _save(self, item_id: UUID | None, entered: Mapping[str, Any]) -> None:
+        """Check what was entered with Pydantic, then save it.
 
         Args:
             item_id: The id of the item to change, or `None` to add one.
             entered: What was entered, by the field's name.
         """
-        # The form shows what is wrong if Pydantic refuses it.
         item = self._model.model_validate(entered)
 
-        # The form only knows the ids of the books, so look up the books.
-        if isinstance(item, Character):
-            ids = entered["book_ids"]
-            item.books = [self._session.get_one(Book, book_id) for book_id in ids]
-
-        # An edited item keeps its id, so that `merge` replaces it.
+        # An edited item keeps its id, so that it replaces the saved one.
         if item_id is not None:
             item.id = item_id
 
-        # After an error, the session has to be rolled back before it can be used again.
-        try:
-            self._session.merge(item)
-            self._session.commit()
-        except DBAPIError:
-            self._session.rollback()
-            raise
+        # Pydantic leaves computed fields out, so set the ones that were filled in.
+        for key in self._model.model_computed_fields.keys() & entered.keys():
+            setattr(item, key, entered[key])
+
+        # This saves everything at the end, or nothing if there is an error.
+        with Session(self._engine) as session, session.begin():
+            item.create(session)
 
     def _delete(self, item_id: UUID) -> None:
         """Delete an item if the user confirms it, then show the rest.
@@ -155,7 +162,8 @@ class Items:
         Args:
             item_id: The item's id.
         """
-        item = self._session.get_one(self._model, item_id)
+        with Session(self._engine) as session:
+            item = session.get_one(self._model, item_id)
 
         answer = Messagebox.yesno(
             f"Are you sure you want to delete {item.name}?",
@@ -164,67 +172,18 @@ class Items:
             buttons=["No", "Yes"],
             default="No",
             icon="exclamation-triangle",
+            # Otherwise the answer is in the language of the computer.
+            localize=False,
         )
         if answer != "Yes":
             return
 
-        # Books outlive their series, but not their place in it.
-        if isinstance(item, Series):
-            for book in item.books:
-                book.placement = None
-
-        # Links to it are cleared along with it.
         try:
-            self._session.delete(item)
-            self._session.commit()
+            with Session(self._engine) as session, session.begin():
+                session.get_one(self._model, item_id).delete(session)
         except DBAPIError as problem:
             # Nothing was deleted, so stay on the item and say why.
-            self._session.rollback()
             Messagebox.show_error(str(problem.orig), "Delete", parent=self._window)
             return
 
         self._show_table()
-
-    def _list_choices(self) -> dict[str, dict[UUID, str]]:
-        """List what can be chosen in the fields that refer to other items.
-
-        Returns:
-            What to call each item, by the field's name and the item's id.
-        """
-        # Series go by name.
-        series = select(Series).order_by(Series.name)
-
-        # Books go by series and then placement. SQLite puts those without one first.
-        books = (
-            select(Book)
-            .outerjoin(Series)
-            .order_by(Series.name, col(Book.placement), Book.name)
-        )
-
-        # Each key is the field that offers these choices.
-        return {
-            "series_id": {each.id: each.name for each in self._session.exec(series)},
-            "book_ids": {each.id: each.label for each in self._session.exec(books)},
-        }
-
-    def _describe(
-        self, item: Item, choices: Mapping[str, Mapping[UUID, str]]
-    ) -> dict[str, Any]:
-        """Get the values of an item, with names in place of ids.
-
-        Args:
-            item: The item.
-            choices: The names, from `_list_choices`.
-
-        Returns:
-            The values to show, by the field's name.
-        """
-        values = item.model_dump(exclude_none=True)
-
-        # A field refers to one item or to a list, shown in the order of the dropdown.
-        for key in choices.keys() & values.keys():
-            ids = values[key] if isinstance(values[key], list) else [values[key]]
-            names = choices[key].items()
-            values[key] = ", ".join(name for item_id, name in names if item_id in ids)
-
-        return values

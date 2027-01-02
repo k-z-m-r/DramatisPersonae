@@ -1,16 +1,18 @@
 """The model for series."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 from uuid import UUID, uuid7
 
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship, Session
+
+from dramatispersonae.models.item import Item
 
 # `Book` imports this module, so importing it back only works for type checking.
 if TYPE_CHECKING:
     from dramatispersonae.models.book import Book
 
 
-class Series(SQLModel, table=True):
+class Series(Item, table=True):
     """A book series."""
 
     id: UUID = Field(
@@ -33,9 +35,16 @@ class Series(SQLModel, table=True):
         max_length=511,
     )
 
-    books: list[Book] = Relationship(
-        back_populates="series",
-        sa_relationship_kwargs={
-            "info": {"title": "Books", "description": "The books in the series."}
-        },
-    )
+    books: list[Book] = Relationship(back_populates="series")
+
+    @override
+    def delete(self, session: Session) -> None:
+        """Delete the series. Its books outlive it, but not their place in it.
+
+        Args:
+            session: The session that loaded the series.
+        """
+        for book in self.books:
+            book.placement = None
+
+        super().delete(session)
