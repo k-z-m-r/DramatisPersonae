@@ -79,6 +79,15 @@ def apply_style(window: ttk.App, mode: Mode) -> None:
             definition.colors.set(name, color)
         window.style.register_theme(definition)
 
+    # Flat buttons with room around the text. Unlike the styles below, this one stays
+    # after a switch.
+    window.style.configure(
+        "TButton",
+        font=LABEL_FONT,
+        relief="flat",
+        padding=(window.winfo_pixels(MEDIUM), window.winfo_pixels("5p")),
+    )
+
     # Each theme has its own styles, so set ours again after every switch.
     for restyle in (_style_tables, _style_cards, _style_scrollbars):
         window.style.on_theme_change(partial(restyle, window), call_now=False)

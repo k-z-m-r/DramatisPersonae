@@ -44,7 +44,7 @@ class Form(ttk.Frame):
 
         for text, command, style in (
             ("Save", self._save, "primary"),
-            ("Cancel", on_cancel, "neutral outline"),
+            ("Cancel", on_cancel, "neutral"),
         ):
             button = ttk.Button(self, text=text, command=command, bootstyle=style)
             button.pack(side="left", padx=(0, SMALL))

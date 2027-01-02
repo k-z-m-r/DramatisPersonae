@@ -24,7 +24,7 @@ class Landing(ttk.Frame):
         """
         self.configure(bootstyle=PAGE)
 
-        cog = ttk.Button(self, command=open_settings, bootstyle=f"link {PAGE}")
+        cog = ttk.Button(self, command=open_settings, bootstyle=f"neutral {PAGE}")
         ttk.apply_icon(cog, "gear-fill", size=20, icon_only=True)
         ttk.ToolTip(cog, text="Settings", bootstyle="inverse secondary")
         edge = self.winfo_pixels(LARGE)

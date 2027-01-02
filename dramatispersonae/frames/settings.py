@@ -22,7 +22,7 @@ class SettingsPage(ttk.Frame):
         self.configure(padding=self.winfo_pixels(LARGE), bootstyle=PAGE)
 
         header = Header(self)
-        header.show("Settings", ("Home", go_home))
+        header.show("Settings", ("Home", "house-door-fill", go_home))
         header.pack(fill="x")
 
         card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("24p"))
