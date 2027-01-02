@@ -2,6 +2,11 @@
 __pycache__/
 *.py[codz]
 
+# Unit test / coverage reports
+.coverage
+.coverage.*
+.pytest_cache/
+
 # Virtual environment
 .venv/
 

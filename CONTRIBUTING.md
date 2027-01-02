@@ -4,7 +4,7 @@
 
 Branch from `dev`, and open your pull request into `dev`. `main` only takes merges from `dev`, for releases.
 
-Before opening it, run `make project-prek`, which lints, formats, type checks and spell checks everything. CI runs the same checks on every pull request.
+Before opening it, run `make project-prek`, which lints, formats, type checks and spell checks everything, and `make python-test`, which runs the tests. CI runs both on every pull request.
 
 To also run the checks on each commit, install the hooks once with `uv run --group dev prek install`.
 
@@ -14,6 +14,7 @@ To also run the checks on each commit, install the hooks once with `uv run --gro
 |---|---|
 | Make targets | [`docs/development.md`](docs/development.md) |
 | Pinning and updating dependencies | [`docs/dependencies.md`](docs/dependencies.md) |
+| Writing tests | [`docs/testing.md`](docs/testing.md) |
 
 ## Spell checking
 

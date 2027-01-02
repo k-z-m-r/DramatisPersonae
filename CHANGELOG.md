@@ -4,6 +4,20 @@ All notable changes to DramatisPersonae are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2027-01-02
+
+Makes the code simpler, adds tests, and fixes a few problems on the way.
+
+### Changed
+
+- A book's placement can no longer be negative. A book that already has a negative one keeps it until the book is next edited, when it has to be changed or cleared.
+
+### Fixed
+
+- Saving an item that was deleted in a second copy of the app no longer brings it back. The form now says that it was deleted.
+- Choosing a series or book that was deleted in a second copy of the app now shows a clear message on saving.
+- Deleting works on computers that aren't set to English.
+
 ## [0.3.0] - 2027-01-01
 
 Keeps everything in a database, so it is still there after the app closes.
@@ -67,6 +81,7 @@ First preliminary release.
 - A desktop app that opens to a landing page with the logo, name and tagline.
 - The logo as the window icon.
 
+[0.3.1]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.3.1
 [0.3.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.3.0
 [0.2.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.2.0
 [0.1.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.1.0
