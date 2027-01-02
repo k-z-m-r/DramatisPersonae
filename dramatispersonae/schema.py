@@ -13,49 +13,37 @@ class FieldSchema(NamedTuple):
     type: str  # Such as "string" or "array". Empty if it has none.
     required: bool
     max_length: int | None
-    reference: str  # The title of what it refers to, or empty.
 
 
-class ModelSchema(NamedTuple):
-    """What the app needs to know about a model."""
-
-    title: str
-    fields: dict[str, FieldSchema]  # By the field's name, in the model's order.
-
-
-def parse_schema(model: type[BaseModel]) -> ModelSchema:
+def parse_schema(model: type[BaseModel]) -> dict[str, FieldSchema]:
     """Parse the JSON schema of a model.
 
     Args:
         model: The model.
 
     Returns:
-        The parts of its schema that the app uses.
+        What the app uses of each field, by its name and in the model's order.
     """
-    schema = model.model_json_schema()
+    # This mode includes computed fields, such as the books of a character.
+    schema = model.model_json_schema(mode="serialization")
 
     fields = {}
     for key, field in schema["properties"].items():
+        # These are for the app itself, not for the user to see or fill in.
+        if key in ("id", "label"):
+            continue
+
         # An optional field has its type one level down, next to "null".
         options = field.get("anyOf", [field])
         kind = next(option for option in options if option.get("type") != "null")
 
-        # A list has the type of its items one level down.
-        item = kind["items"] if kind.get("type") == "array" else kind
-
-        # A type with its own name is described in "$defs".
-        name = item.get("$ref", "").removeprefix("#/$defs/")
-        target = schema.get("$defs", {}).get(name, {})
-
-        # What the field says about itself comes last, so that it wins.
-        merged = {**target, **kind, **field}
         fields[key] = FieldSchema(
-            title=merged["title"],
-            description=merged.get("description", ""),
-            type=merged.get("type", ""),
-            required=key in schema.get("required", []),
-            max_length=merged.get("maxLength"),
-            reference=target.get("title", ""),
+            title=field["title"],
+            description=field.get("description", ""),
+            type=kind.get("type", ""),
+            # Pydantic lists computed fields as required, but the user can skip them.
+            required=key in schema["required"] and "readOnly" not in field,
+            max_length=kind.get("maxLength"),
         )
 
-    return ModelSchema(schema["title"], fields)
+    return fields

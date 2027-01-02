@@ -2,9 +2,11 @@
 
 from collections.abc import Callable, Mapping
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
+from sqlalchemy.exc import DBAPIError
 
 from dramatispersonae.errors import explain
 from dramatispersonae.schema import parse_schema
@@ -19,8 +21,8 @@ class Form(ttk.Frame):
         self,
         model: type[BaseModel],
         values: Mapping[str, Any],
-        choices: Mapping[str, Mapping[int, str]],
-        on_save: Callable[[dict[str, str | list[int]]], None],
+        choices: Mapping[str, Mapping[UUID, str]],
+        on_save: Callable[[dict[str, Any]], None],
         on_cancel: Callable[[], None],
     ) -> None:
         """Lay out the inputs and buttons.
@@ -31,13 +33,13 @@ class Form(ttk.Frame):
             choices: The names to choose from in fields that refer to others, by the
                 field's name and the item's id.
             on_save: Called with what was entered. It can refuse with a
-                `ValidationError`.
+                `ValidationError` or a `DBAPIError`.
             on_cancel: Called by the Cancel button.
         """
         self._on_save = on_save
 
         self._inputs: dict[str, Input] = {}
-        for key in parse_schema(model).fields:
+        for key in parse_schema(model):
             self._inputs[key] = Input(self)
             self._inputs[key].show(model, key, values.get(key, ""), choices.get(key))
             self._inputs[key].pack(fill="x")
@@ -63,7 +65,7 @@ class Form(ttk.Frame):
 
         try:
             self._on_save(entered)
-        except ValidationError as invalid:
+        except (ValidationError, DBAPIError) as invalid:
             messages = explain(invalid)
             self._error.configure(text=messages.get("", "Check the fields above."))
             for key, entry in self._inputs.items():

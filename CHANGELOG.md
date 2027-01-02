@@ -4,6 +4,21 @@ All notable changes to DramatisPersonae are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2027-01-01
+
+Keeps everything in a database, so it is still there after the app closes.
+
+### Added
+
+- Series, books and characters are saved in `dramatispersonae.db`, a SQLite file in the new `data` folder.
+- Duplicates are refused, with a message below the field: two series with the same name, two books with the same name and author, or two books with the same placement in a series.
+
+### Changed
+
+- Deleting a series also clears the placement of its books.
+- The settings page is now called Preferences.
+- `settings.json` is now `preferences.json`, in the `data` folder. Move and rename yours to keep your choice of mode.
+
 ## [0.2.0] - 2027-01-01
 
 Makes books easier to pick for a character, gives the app more depth and a new font for titles, and adds a dark mode.
@@ -52,6 +67,7 @@ First preliminary release.
 - A desktop app that opens to a landing page with the logo, name and tagline.
 - The logo as the window icon.
 
+[0.3.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.3.0
 [0.2.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.2.0
 [0.1.0]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.1.0
 [0.0.1]: https://github.com/k-z-m-r/DramatisPersonae/releases/tag/v0.0.1
