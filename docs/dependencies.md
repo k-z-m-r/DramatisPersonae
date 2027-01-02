@@ -20,7 +20,7 @@ Pinned with `~=` in `pyproject.toml`, and locked in `uv.lock`.
 - Within a pin's range, such as `ruff~=0.17.2` to 0.17.8: `uv lock --upgrade-package ruff`.
 - Every package within its range, including the ones pulled in by others: `uv lock --upgrade`.
 - Past it: raise the pin, such as to `ruff~=0.18.0`, then `uv lock`. Keep the raised pin only if the checks below pass.
-- Check: `make project-prek`.
+- Check: `make project-prek`, then `make python-test`.
 
 ### GitHub Actions
 
