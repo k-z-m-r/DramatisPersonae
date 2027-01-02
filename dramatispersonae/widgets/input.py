@@ -2,6 +2,7 @@
 
 import tkinter as tk
 from collections.abc import Mapping
+from uuid import UUID
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
@@ -21,7 +22,7 @@ class Input(ttk.Frame):
         model: type[BaseModel],
         key: str,
         value: object,
-        choices: Mapping[int, str] | None,
+        choices: Mapping[UUID, str] | None,
     ) -> None:
         """Lay out the caption, box and error.
 
@@ -34,7 +35,7 @@ class Input(ttk.Frame):
         self._model = model
         self._key = key
 
-        field = parse_schema(model).fields[key]
+        field = parse_schema(model)[key]
 
         caption = Caption(self)
         caption.show(field)
@@ -50,11 +51,11 @@ class Input(ttk.Frame):
         self._error = ttk.Label(self, bootstyle=ERROR, font=LABEL_FONT)
         self._error.pack(anchor="w", pady=(0, SMALL))
 
-    def read(self) -> str | list[int]:
+    def read(self) -> str | UUID | list[UUID]:
         """Read what was entered.
 
         Returns:
-            The text without any space around it, or a list of ids.
+            The text without any space around it, an id, or a list of ids.
         """
         return self._box.read()
 

@@ -1,39 +1,23 @@
 """The model for books."""
 
-from typing import Annotated, Self
+from typing import Self
+from uuid import UUID, uuid7
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, model_validator
+from pydantic import FiniteFloat, computed_field, model_validator
+from sqlmodel import Field, Numeric, Relationship, SQLModel
 
-from dramatispersonae.models.series import SeriesId
-
-# The id of a book, for models that refer to one. Its title has to match the title of
-# `Book`, which is how the app finds what to choose from.
-type BookId = Annotated[int, Field(title="Books")]
+from dramatispersonae.models.series import Series
 
 
-def write_placement(placement: float) -> str:
-    """Write a placement the way people do, such as 1 instead of 1.0.
-
-    Args:
-        placement: The placement.
-
-    Returns:
-        The placement as text.
-    """
-    return f"{placement:.1f}".removesuffix(".0")
-
-
-# A placement that is shown the way people write it.
-Placement = Annotated[
-    float, PlainSerializer(write_placement, when_used="json-unless-none")
-]
-
-
-class Book(BaseModel):
+class Book(SQLModel, table=True):
     """A book."""
 
-    model_config = ConfigDict(title="Books", allow_inf_nan=False)
-
+    id: UUID = Field(
+        default_factory=uuid7,
+        title="ID",
+        description="What identifies the book.",
+        primary_key=True,
+    )
     name: str = Field(
         title="Name",
         description="What the book is called.",
@@ -52,16 +36,30 @@ class Book(BaseModel):
         min_length=1,
         max_length=63,
     )
-    series: SeriesId | None = Field(
+    series_id: UUID | None = Field(
         default=None,
         title="Series",
         description="The series the book belongs to.",
+        foreign_key="series.id",
+        ondelete="SET NULL",
     )
-    placement: Placement | None = Field(
+    # As a `Numeric`, a whole number comes back as 1 instead of 1.0.
+    placement: FiniteFloat | None = Field(
         default=None,
         title="Placement",
         description="Where the book comes in its series, such as 1 or 2.5.",
         multiple_of=0.1,
+        sa_type=Numeric(asdecimal=False),
+    )
+
+    series: Series | None = Relationship(
+        back_populates="books",
+        sa_relationship_kwargs={
+            "info": {
+                "title": "Series",
+                "description": "The series that `series_id` refers to.",
+            }
+        },
     )
 
     @model_validator(mode="after")
@@ -71,6 +69,26 @@ class Book(BaseModel):
         Returns:
             The book.
         """
-        if self.placement is not None and self.series is None:
+        if self.placement is not None and self.series_id is None:
             raise ValueError("Choose a series for this placement, or clear it.")
         return self
+
+    @computed_field(
+        title="Label",
+        description='The name with its series, such as "Golden Son (Red Rising #2)".',
+    )
+    @property
+    def label(self) -> str:
+        """Name the book together with its series.
+
+        Returns:
+            The label.
+        """
+        # Not every book has a series, or a place in it.
+        if self.series is None:
+            return self.name
+
+        if self.placement is None:
+            return f"{self.name} ({self.series.name})"
+
+        return f"{self.name} ({self.series.name} #{self.placement})"

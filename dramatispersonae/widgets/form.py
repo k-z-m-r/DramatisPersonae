@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
 from pydantic import BaseModel, ValidationError
@@ -19,8 +20,8 @@ class Form(ttk.Frame):
         self,
         model: type[BaseModel],
         values: Mapping[str, Any],
-        choices: Mapping[str, Mapping[int, str]],
-        on_save: Callable[[dict[str, str | list[int]]], None],
+        choices: Mapping[str, Mapping[UUID, str]],
+        on_save: Callable[[dict[str, Any]], None],
         on_cancel: Callable[[], None],
     ) -> None:
         """Lay out the inputs and buttons.
@@ -37,7 +38,7 @@ class Form(ttk.Frame):
         self._on_save = on_save
 
         self._inputs: dict[str, Input] = {}
-        for key in parse_schema(model).fields:
+        for key in parse_schema(model):
             self._inputs[key] = Input(self)
             self._inputs[key].show(model, key, values.get(key, ""), choices.get(key))
             self._inputs[key].pack(fill="x")

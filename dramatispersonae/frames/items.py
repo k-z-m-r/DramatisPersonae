@@ -3,13 +3,15 @@
 from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
-from pydantic import BaseModel
+from sqlmodel import Session, col, select
 
-from dramatispersonae.models.book import write_placement
+from dramatispersonae.models.book import Book
+from dramatispersonae.models.character import Character
+from dramatispersonae.models.series import Series
 from dramatispersonae.schema import parse_schema
-from dramatispersonae.store import Store
 from dramatispersonae.style import LARGE, PAGE
 from dramatispersonae.widgets.confirm import confirm_delete
 from dramatispersonae.widgets.form import Form
@@ -17,23 +19,32 @@ from dramatispersonae.widgets.header import Header
 from dramatispersonae.widgets.info import Info
 from dramatispersonae.widgets.table import Table
 
+# Every kind of item that the page can manage.
+type Item = Series | Book | Character
+
 
 class Items(ttk.Frame):
     """A table, info and form for one kind of item."""
 
     def show(
-        self, title: str, stores: Mapping[str, Store], go_home: Callable[[], None]
+        self,
+        title: str,
+        model: type[Item],
+        session: Session,
+        go_home: Callable[[], None],
     ) -> None:
         """Show the table.
 
         Args:
-            title: The title of the items' model.
-            stores: Where the items of every model are kept, by the model's title.
+            title: The title of the page.
+            model: The model of the items.
+            session: The session of the database that holds them.
             go_home: Called by the Home button.
         """
-        self._stores = stores
-        self._store = stores[title]
-        self._schema = parse_schema(self._store.model)
+        self._title = title
+        self._model = model
+        self._session = session
+        self._fields = parse_schema(model)
         self._go_home = go_home
         self.configure(padding=self.winfo_pixels(LARGE), bootstyle=PAGE)
         self._show_table()
@@ -44,7 +55,7 @@ class Items(ttk.Frame):
 
         header = Header(self)
         header.show(
-            self._schema.title,
+            self._title,
             ("Home", "house-door-fill", self._go_home),
             ("New", "plus-lg", self._show_form, "primary"),
         )
@@ -52,16 +63,18 @@ class Items(ttk.Frame):
 
         card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("10p"))
         card.pack(expand=True, fill="both")
+
         table = Table(card)
-        names = self._list_names()
-        rows = {
-            key: self._describe(item, names)
-            for key, item in self._store.list_items().items()
-        }
-        table.show(self._schema, rows, on_open=self._show_info)
+
+        # Every item gets a row, from the oldest to the newest.
+        items = self._session.exec(select(self._model).order_by(col(self._model.id)))
+        choices = self._list_choices()
+        rows = {item.id: self._describe(item, choices) for item in items}
+
+        table.show(self._fields, rows, on_open=self._show_info)
         table.pack(expand=True, fill="both")
 
-    def _show_info(self, item_id: int) -> None:
+    def _show_info(self, item_id: UUID) -> None:
         """Show one item in full.
 
         Args:
@@ -80,25 +93,27 @@ class Items(ttk.Frame):
 
         card = ttk.Frame(self, style="Card.TFrame", padding=self.winfo_pixels("15p"))
         card.pack(expand=True, fill="both")
+
         info = Info(card)
-        item = self._store.get(item_id)
-        info.show(self._schema, self._describe(item, self._list_names()))
+        item = self._session.get_one(self._model, item_id)
+        info.show(self._fields, self._describe(item, self._list_choices()))
         info.pack(expand=True, fill="both")
 
-    def _show_form(self, item_id: int | None = None) -> None:
+    def _show_form(self, item_id: UUID | None = None) -> None:
         """Show a form that adds or changes an item.
 
         Args:
             item_id: The id of the item to change, or `None` to add one.
         """
         if item_id is None:
-            title = f"New {self._store.model.__name__}"
-            # A new item starts with only its defaults.
-            item = self._store.model.model_construct()
+            title = f"New {self._model.__name__}"
+            # The form starts empty, and Pydantic fills in any defaults on save.
+            values = {}
             go_back = self._show_table
         else:
-            title = f"Edit {self._store.model.__name__}"
-            item = self._store.get(item_id)
+            title = f"Edit {self._model.__name__}"
+            item = self._session.get_one(self._model, item_id)
+            values = item.model_dump(exclude_none=True)
             go_back = partial(self._show_info, item_id)
 
         self._clear()
@@ -114,99 +129,109 @@ class Items(ttk.Frame):
         scroller.pack(expand=True, fill="both")
 
         form = Form(scroller)
-        values = item.model_dump(mode="json", exclude_none=True)
         form.show(
-            self._store.model,
+            self._model,
             values,
-            self._list_names(),
+            self._list_choices(),
             partial(self._save, item_id),
             go_back,
         )
         form.pack(anchor="w")
 
-    def _save(self, item_id: int | None, entered: dict[str, str | list[int]]) -> None:
+    def _save(self, item_id: UUID | None, entered: dict[str, Any]) -> None:
         """Check an item with Pydantic, save it, then leave the form.
 
         Args:
             item_id: The id of the item to change, or `None` to add one.
             entered: What was entered, by the field's name.
         """
-        item = self._store.model.model_validate(entered)
+        # The form shows what is wrong if Pydantic refuses it.
+        item = self._model.model_validate(entered)
 
+        # The form only knows the ids of the books, so look up the books.
+        if isinstance(item, Character):
+            chosen = col(Book.id).in_(entered["book_ids"])
+            item.books = [*self._session.exec(select(Book).where(chosen))]
+
+        # An edited item keeps its id, so that `merge` replaces it.
+        if item_id is not None:
+            item.id = item_id
+
+        self._session.merge(item)
+        self._session.commit()
+
+        # Go back to where the form was opened from.
         if item_id is None:
-            self._store.create(item)
             self._show_table()
         else:
-            self._store.update(item_id, item)
             self._show_info(item_id)
 
-    def _delete(self, item_id: int) -> None:
+    def _delete(self, item_id: UUID) -> None:
         """Delete an item if the user confirms it, then show the rest.
 
         Args:
             item_id: The item's id.
         """
-        name = self._store.list_names()[item_id]
+        item = self._session.get_one(self._model, item_id)
 
-        if confirm_delete(self, name):
-            self._store.delete(item_id)
+        if confirm_delete(self, item.name):
+            # Books outlive their series, but not their place in it.
+            if isinstance(item, Series):
+                for book in item.books:
+                    book.placement = None
+
+            # Links to it are cleared along with it.
+            self._session.delete(item)
+            self._session.commit()
+
             self._show_table()
 
-    def _list_names(self) -> dict[str, dict[int, str]]:
-        """List the names of the items that each field can refer to.
+    def _list_choices(self) -> dict[str, dict[UUID, str]]:
+        """List what can be chosen in the fields that refer to other items.
 
         Returns:
-            The names, by the field's name and the other item's id.
+            What to call each item, by the field's name and the item's id.
         """
+        # Series go by name.
+        series = select(Series).order_by(Series.name)
+
+        # Books go by series and then placement. SQLite puts those without one first.
+        books = (
+            select(Book)
+            .outerjoin(Series)
+            .order_by(Series.name, col(Book.placement), Book.name)
+        )
+
+        # Each key is the field that offers these choices.
         return {
-            key: self._list_books()
-            if field.reference == "Books"
-            else self._stores[field.reference].list_names()
-            for key, field in self._schema.fields.items()
-            if field.reference in self._stores
+            "series_id": {each.id: each.name for each in self._session.exec(series)},
+            "book_ids": {each.id: each.label for each in self._session.exec(books)},
         }
 
-    def _list_books(self) -> dict[int, str]:
-        """List every book with its series, such as "Golden Son (Red Rising #2)".
-
-        Returns:
-            What to call each book, by its id, sorted by series and then placement.
-        """
-        books: dict[int, Any] = self._stores["Books"].list_items()
-        all_series = self._stores["Series"].list_names()
-
-        rows = []
-        for book_id, book in books.items():
-            label = book.name
-            # Not every book has a series, and it may have been deleted.
-            series = all_series.get(book.series, "")
-            if series and book.placement is not None:
-                label += f" ({series} #{write_placement(book.placement)})"
-            elif series:
-                label += f" ({series})"
-            rows.append((series, book.placement or 0, label, book_id))
-
-        return {book_id: label for _, _, label, book_id in sorted(rows)}
-
     def _describe(
-        self, item: BaseModel, names: Mapping[str, Mapping[int, str]]
+        self, item: Item, choices: Mapping[str, Mapping[UUID, str]]
     ) -> dict[str, Any]:
         """Get the values of an item, with names in place of ids.
 
         Args:
             item: The item.
-            names: The names of the items it can refer to, from `_list_names`.
+            choices: The names, from `_list_choices`.
 
         Returns:
             The values to show, by the field's name.
         """
-        values = item.model_dump(mode="json", exclude_none=True)
-        for key in names.keys() & values.keys():
-            is_list = self._schema.fields[key].type == "array"
-            ids = values[key] if is_list else [values[key]]
-            # What it refers to may have been deleted.
-            found = [names[key][each] for each in ids if each in names[key]]
-            values[key] = ", ".join(found)
+        values = item.model_dump(exclude_none=True)
+
+        # A book shows the name of its series.
+        if isinstance(item, Book) and item.series:
+            values["series_id"] = item.series.name
+
+        # A character shows its books, in the same order as the dropdown.
+        if isinstance(item, Character):
+            books = choices["book_ids"].items()
+            values["book_ids"] = ", ".join(
+                label for key, label in books if key in values["book_ids"]
+            )
 
         return values
 

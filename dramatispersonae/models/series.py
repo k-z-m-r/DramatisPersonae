@@ -1,17 +1,24 @@
 """The model for series."""
 
-from typing import Annotated
+from typing import TYPE_CHECKING
+from uuid import UUID, uuid7
 
-from pydantic import BaseModel, Field
+from sqlmodel import Field, Relationship, SQLModel
 
-# The id of a series, for models that refer to one. Its title has to match the title of
-# `Series`, which is how the app finds what to choose from.
-type SeriesId = Annotated[int, Field(title="Series")]
+# `Book` imports this module, so importing it back only works for type checking.
+if TYPE_CHECKING:
+    from dramatispersonae.models.book import Book
 
 
-class Series(BaseModel):
+class Series(SQLModel, table=True):
     """A book series."""
 
+    id: UUID = Field(
+        default_factory=uuid7,
+        title="ID",
+        description="What identifies the series.",
+        primary_key=True,
+    )
     name: str = Field(
         title="Name",
         description="What the series is called.",
@@ -23,4 +30,11 @@ class Series(BaseModel):
         title="Description",
         description="What the series is about.",
         max_length=511,
+    )
+
+    books: list[Book] = Relationship(
+        back_populates="series",
+        sa_relationship_kwargs={
+            "info": {"title": "Books", "description": "The books in the series."}
+        },
     )

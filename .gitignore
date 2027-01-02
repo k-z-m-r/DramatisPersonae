@@ -10,3 +10,6 @@ __pycache__/
 
 # The app's settings
 /settings.json
+
+# The database
+/dramatispersonae.db

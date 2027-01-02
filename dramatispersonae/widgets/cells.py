@@ -5,6 +5,7 @@ from bisect import bisect_right
 from collections.abc import Mapping
 from tkinter import font as tkfont
 from typing import Any
+from uuid import UUID
 
 import ttkbootstrap as ttk
 
@@ -15,7 +16,7 @@ class Cells:
     """Text that is cut to fit its cells, and shown in full on hover."""
 
     def __init__(
-        self, tree: ttk.Treeview, rows: Mapping[int, Mapping[str, Any]]
+        self, tree: ttk.Treeview, rows: Mapping[UUID, Mapping[str, Any]]
     ) -> None:
         """Fill in the cells when the table appears, and whenever it changes size.
 
@@ -64,7 +65,7 @@ class Cells:
             for row_id, values in self._rows.items():
                 # A cell only has room for one line.
                 line = " ".join(str(values.get(key, "")).split())
-                self._tree.set(row_id, key, _shorten(line, font, width))
+                self._tree.set(str(row_id), key, _shorten(line, font, width))
 
     def _hover(self, event: tk.Event) -> None:
         """Show the full text of a cut-off cell once the mouse rests on it.
@@ -80,7 +81,7 @@ class Cells:
         # On the border there can be a row but no column.
         if row and column and self._tree.set(row, column).endswith("…"):
             key = self._tree.column(column, "id")
-            self._tip.configure(text=self._rows[int(row)][key])
+            self._tip.configure(text=self._rows[UUID(row)][key])
             self._tip.schedule()
 
 
