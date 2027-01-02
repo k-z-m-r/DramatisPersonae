@@ -1,6 +1,6 @@
 # Testing
 
-Run the tests with `make python-test`. It also reports the coverage, and fails below 90%.
+Run the tests with `make python-test`. It also reports the coverage, and fails below 90%. CI runs them on Windows, since Tkinter needs a screen and the Linux runners have none.
 
 - Keep each test simple: it checks one thing, and its name says what.
 - Write the fewest tests that reach full coverage. One test covers the main path through the code, and each smaller branch, such as an error or an edge case, gets a test of its own.
