@@ -4,7 +4,7 @@ All notable changes to DramatisPersonae are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.0] - 2026-12-31
+## [0.2.0] - 2027-01-01
 
 Makes books easier to pick for a character, gives the app more depth and a new font for titles, and adds a dark mode.
 
@@ -20,6 +20,7 @@ Makes books easier to pick for a character, gives the app more depth and a new f
 - A book's placement is now a number with at most one decimal, and needs a series.
 - Each page shows its content on a card with a soft shadow, over a pale green page.
 - Titles are larger, green and in Palatino Linotype.
+- Buttons are flat and roomier, and the ones at the top of a page have icons.
 - Labels and column headers are bolder.
 - Column headers line up with the text below them.
 - Scrollbars are slimmer, and hidden when everything fits.
